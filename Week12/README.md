@@ -111,8 +111,8 @@ export GEMINI_API_KEY="你的完整_API_KEY"   # 切勿把金鑰寫進程式碼�
 
 **除了 google（官方），還可以選用其他服務商的 API，只需要修改環境變數名稱，記得要安裝相應的套件：**
 
-| 服務商 / 平台 | 對應的環境變數名稱 | 需要执行的安装命令|
-| :--- | :--- |
+| 服務商 / 平台 | 對應的環境變數名稱 | 需要执行的安装命令 |
+| --- | --- | --- |
 | Anthropic（官方） | `ANTHROPIC_API_KEY` | pip install anthropic |
 | OpenAI（官方） | `OPENAI_API_KEY` | pip install openai |
 | OpenRouter（整合平台） | `OPENROUTER_API_KEY` | pip install openai |
