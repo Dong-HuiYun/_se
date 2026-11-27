@@ -1,3 +1,4 @@
+import BirdMedia from "./BirdMedia";
 import { ABUNDANCE_LABEL, RESIDENCY_LABEL, type BirdDto, type SightingDto } from "@kinmen/shared";
 
 interface Props {
@@ -43,7 +44,8 @@ export default function DetailPanel({ bird, sightings, selected, onPickSighting,
           </div>
         ))}
       </div>
-
+      
+      <BirdMedia key={bird.slug} bird={bird} />
       <p className="mt-3 text-sm leading-relaxed text-slate-200">{bird.description}</p>
       {bird.habits && <p className="mt-2 text-sm text-slate-400">習性：{bird.habits}</p>}
 

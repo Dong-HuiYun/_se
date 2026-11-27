@@ -20,6 +20,8 @@ export const birds = sqliteTable("birds", {
   // R2 物件鍵（存 key，不存完整 URL）
   imageKey: text("image_key"),                       // images/xxx.jpg
   audioKey: text("audio_key"),                       // audio/xxx.mp3
+  imageCredit: text("image_credit"),   // 例：「Photo: 作者 / CC BY-SA 4.0 / Wikimedia Commons」
+  audioCredit: text("audio_credit"),   // 例：「Recording: 錄音者 / CC BY-NC / Xeno-canto XC123456」
   modelKey: text("model_key"),                       // models/xxx.glb
   modelScale: real("model_scale").default(1),        // Three.js 縮放係數
   createdAt: integer("created_at", { mode: "timestamp" })
@@ -72,5 +74,20 @@ export const userReports = sqliteTable(
   (t) => ({
     birdIdx: index("idx_reports_bird").on(t.birdId),
     statusIdx: index("idx_reports_status").on(t.status),
+  })
+);
+
+// ─── AI 呼叫紀錄（只存 IP 雜湊，用於頻率限制） ───
+export const aiRequests = sqliteTable(
+  "ai_requests",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    ipTimeIdx: index("idx_ai_ip_time").on(t.ipHash, t.createdAt),
+    timeIdx: index("idx_ai_time").on(t.createdAt),
   })
 );

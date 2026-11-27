@@ -4,13 +4,22 @@ compatibility_date = "2025-06-01"
 
 [vars]
 ALLOWED_ORIGIN = "https://kinmen-birds.pages.dev"
+REPORT_LIMIT_PER_HOUR = "5"
+AI_LIMIT_PER_HOUR = "20"
+AI_LIMIT_PER_DAY = "300"
+# 原定 @cf/meta/llama-3.1-8b-instruct 已被棄用，改用同系列 fast 變體
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+AI_PROVIDER = "workers-ai"
+
+[ai]
+binding = "AI"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "kinmen-birds"
-database_id = "REPLACE_WITH_REAL_ID"   # 本機開發可先不管，部署前用 wrangler d1 create 取得
+database_id = "REPLACE_WITH_REAL_ID"
 migrations_dir = "migrations"
 
-# 第二階段再加：
-# [[r2_buckets]]  binding = "BUCKET"
-# [ai]            binding = "AI"
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "kinmen-birds-media"
