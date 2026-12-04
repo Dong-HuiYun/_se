@@ -15,8 +15,13 @@ const parseMonths = (raw: string | null): number[] => {
 };
 
 export const toBirdDto = (row: typeof birds.$inferSelect): BirdDto => {
-  const { createdAt: _c, presentMonths, modelScale, ...rest } = row;
-  return { ...rest, presentMonths: parseMonths(presentMonths), modelScale: modelScale ?? 1 };
+  const { createdAt: _c, presentMonths, modelScale, monthCounts, ...rest } = row;
+  return {
+    ...rest,
+    presentMonths: parseMonths(presentMonths),
+    monthCounts: parseMonths(monthCounts), // 同樣是「整數陣列」，0 也會保留
+    modelScale: modelScale ?? 1,
+  };
 };
 
 export const birdsRoute = new Hono<AppEnv>();

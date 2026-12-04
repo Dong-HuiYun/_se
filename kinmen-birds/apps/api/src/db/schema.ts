@@ -26,6 +26,9 @@ export const birds = sqliteTable("birds", {
   modelScale: real("model_scale").default(1),        // Three.js 縮放係數
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull().default(sql`(unixepoch())`),
+  inatTaxonId: integer("inat_taxon_id"),
+  obsCount: integer("obs_count"),
+  monthCounts: text("month_counts"),   // 12 個月各自的目擊數，JSON 陣列
 });
 
 // ─── 棲地座標分佈（官方/研究資料，管理員維護） ───

@@ -1,0 +1,21 @@
+=== 資料處理摘要 ===
+原始資料：8326 列（每列一張照片）
+以 observation_id 去重：4980 筆獨立觀察
+排除人工飼養（captive）：-0
+僅保留 research grade：-0
+排除不在 species_name_map 的物種：-0
+排除日期無法解析：-0
+→ 用於「月份統計」的觀察：4980 筆（含座標被模糊化者，因為日期不受影響）
+座標被 iNaturalist 模糊化（obscured）：1437 筆（29%）→ 不用於熱點
+座標在金門範圍外：26 筆 → 不用於熱點
+→ 用於「熱點分析」的觀察：3517 筆
+[不一致] 戴勝：資料庫手寫類型是 winter，依紀錄分佈推測為 resident（出現月份 全年）。SQL 不會改動手寫類型與簡介，請查證後自行決定。
+交叉檢查：所有物種的觀察數都與 species_summary.csv 一致 ✔
+熱點合併：404 個網格 → 135 個熱點（半徑 800 公尺）
+熱點：共 68 個；實際被鳥種採用 15 個；產生 81 筆 sightings
+[注意] 這些鳥種沒有任何可用熱點：八哥、棕背伯勞、玉頸鴉、白胸翡翠、黑鳶、斑翡翠、黑面琵鷺
+       原因請看 species_diagnostics.csv：obscured_share 高 = 座標受保護；max_obs_in_one_cell 很小 = 分佈太分散（可試 --cell 0.01 或 --min-hotspot-obs 2）
+SQL 會移除鳥種：common-pheasant
+
+鳥種：34 種；輸出位置：C:\Users\dongh\Desktop\kinmen-bird\bird_data\site_data
+參數：{"cell": 0.005, "top_hotspots": 3, "min_hotspot_obs": 3, "month_share": 0.05, "min_month_count": 2}

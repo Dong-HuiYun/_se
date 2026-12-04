@@ -20,6 +20,9 @@ export interface BirdDto {
   audioCredit: string | null;
   modelKey: string | null;
   modelScale: number;
+  inatTaxonId: number | null;
+  obsCount: number | null;
+  monthCounts: number[];
 }
 
 export interface SightingDto {
