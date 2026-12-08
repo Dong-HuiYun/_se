@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { and, count, desc, eq, gt } from "drizzle-orm";
-import { reportInputSchema, type ReportDto } from "@kinmen/shared";
+import { and, asc, count, desc, eq, gt } from "drizzle-orm";
+import { reportCommentInputSchema, reportInputSchema, type ReportCommentDto, type ReportDto } from "@kinmen/shared";
 import { getDb } from "../db/client";
-import { birds, userReports } from "../db/schema";
+import { birds, reportComments, reportLikes, userReports } from "../db/schema";
 import { clientIp, sha256Hex } from "../services/ip";
 import { verifyTurnstile } from "../services/turnstile";
 import type { AppEnv } from "../env";
@@ -24,27 +24,41 @@ function sniffImage(b: Uint8Array): { ext: string; type: string } | null {
 // 公開：只回傳已審核通過的回報
 reportsRoute.get("/", async (c) => {
   const slug = c.req.query("bird");
-  const rows = await getDb(c.env.DB)
-    .select({
-      id: userReports.id,
-      birdSlug: birds.slug,
-      nameZh: birds.nameZh,
-      lat: userReports.lat,
-      lng: userReports.lng,
-      observedAt: userReports.observedAt,
-      count: userReports.count,
-      observerName: userReports.observerName,
-      notes: userReports.notes,
-      photoKey: userReports.photoKey,
-    })
-    .from(userReports)
-    .innerJoin(birds, eq(userReports.birdId, birds.id))
-    .where(and(eq(userReports.status, "approved"), slug ? eq(birds.slug, slug) : undefined))
-    .orderBy(desc(userReports.observedAt))
-    .limit(500);
-
-  c.header("Cache-Control", "public, max-age=60");
-  return c.json(rows.map((r) => ({ ...r, observedAt: r.observedAt.toISOString() })) satisfies ReportDto[]);
+  const db = getDb(c.env.DB);
+  const [rows, likeRows, commentRows] = await Promise.all([
+      db
+        .select({
+          id: userReports.id,
+          birdSlug: birds.slug,
+          nameZh: birds.nameZh,
+          lat: userReports.lat,
+          lng: userReports.lng,
+          observedAt: userReports.observedAt,
+          count: userReports.count,
+          observerName: userReports.observerName,
+          notes: userReports.notes,
+          photoKey: userReports.photoKey,
+        })
+        .from(userReports)
+        .innerJoin(birds, eq(userReports.birdId, birds.id))
+        .where(and(eq(userReports.status, "approved"), slug ? eq(birds.slug, slug) : undefined))
+        .orderBy(desc(userReports.observedAt))
+        .limit(500),
+      db.select({ reportId: reportLikes.reportId, n: count() }).from(reportLikes).groupBy(reportLikes.reportId),
+      db.select({ reportId: reportComments.reportId, n: count() }).from(reportComments).groupBy(reportComments.reportId),
+    ]);
+  
+  const likesMap = new Map(likeRows.map((x) => [x.reportId, x.n]));
+  const commentsMap = new Map(commentRows.map((x) => [x.reportId, x.n]));
+  c.header("Cache-Control", "no-store");
+  return c.json(
+    rows.map((r) => ({
+      ...r,
+      observedAt: r.observedAt.toISOString(),
+      likeCount: likesMap.get(r.id) ?? 0,
+      commentCount: commentsMap.get(r.id) ?? 0,
+    })) satisfies ReportDto[]
+  );
 });
 
 // 提交回報：驗證輸入與照片 → Turnstile → 頻率限制 → 寫入（pending）
@@ -139,4 +153,137 @@ reportsRoute.post("/", async (c) => {
   }
 
   return c.json({ id, status: "pending" }, 201);
+});
+
+// 切換按讚（同一 IP 雜湊對同一筆回報點一下按讚、再點一下收回）
+reportsRoute.post("/:id/like", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: "無效的回報編號" }, 400);
+
+  const db = getDb(c.env.DB);
+  const target = await db
+    .select({ id: userReports.id })
+    .from(userReports)
+    .where(and(eq(userReports.id, id), eq(userReports.status, "approved")))
+    .limit(1);
+  if (target.length === 0) return c.json({ error: "找不到這筆回報" }, 404);
+
+  const ipHash = await sha256Hex(`${clientIp(c)}:${c.env.IP_SALT}`);
+  const existing = await db
+    .select({ reportId: reportLikes.reportId })
+    .from(reportLikes)
+    .where(and(eq(reportLikes.reportId, id), eq(reportLikes.ipHash, ipHash)))
+    .limit(1);
+
+  let liked: boolean;
+  if (existing.length > 0) {
+    await db.delete(reportLikes).where(and(eq(reportLikes.reportId, id), eq(reportLikes.ipHash, ipHash)));
+    liked = false;
+  } else {
+    await db.insert(reportLikes).values({ reportId: id, ipHash });
+    liked = true;
+  }
+
+  const [{ n }] = await db.select({ n: count() }).from(reportLikes).where(eq(reportLikes.reportId, id));
+  return c.json({ reportId: id, liked, likeCount: n });
+});
+
+// 讀取某筆回報的所有評論與回覆
+reportsRoute.get("/:id/comments", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: "無效的回報編號" }, 400);
+
+  const db = getDb(c.env.DB);
+  const target = await db
+    .select({ id: userReports.id })
+    .from(userReports)
+    .where(and(eq(userReports.id, id), eq(userReports.status, "approved")))
+    .limit(1);
+  if (target.length === 0) return c.json({ error: "找不到這筆回報" }, 404);
+
+  const rows = await db
+    .select({
+      id: reportComments.id,
+      reportId: reportComments.reportId,
+      parentId: reportComments.parentId,
+      authorName: reportComments.authorName,
+      content: reportComments.content,
+      createdAt: reportComments.createdAt,
+    })
+    .from(reportComments)
+    .where(eq(reportComments.reportId, id))
+    .orderBy(asc(reportComments.createdAt), asc(reportComments.id));
+
+  c.header("Cache-Control", "no-store");
+  return c.json(
+    rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) satisfies ReportCommentDto[]
+  );
+});
+
+// 新增評論或回覆
+reportsRoute.post("/:id/comments", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: "無效的回報編號" }, 400);
+
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    return c.json({ error: "請求格式錯誤" }, 400);
+  }
+
+  const parsed = reportCommentInputSchema.safeParse(raw);
+  if (!parsed.success) {
+    return c.json({ error: "請輸入 1～300 字的留言內容" }, 400);
+  }
+  const input = parsed.data;
+
+  const db = getDb(c.env.DB);
+  const target = await db
+    .select({ id: userReports.id })
+    .from(userReports)
+    .where(and(eq(userReports.id, id), eq(userReports.status, "approved")))
+    .limit(1);
+  if (target.length === 0) return c.json({ error: "找不到這筆回報" }, 404);
+
+  // 若是回覆，驗證目標留言屬於同一筆回報（若對方原本就是子回覆，歸到同一層主留言下）
+  let resolvedParentId: number | null = null;
+  if (input.parentId) {
+    const p = await db
+      .select({ id: reportComments.id, parentId: reportComments.parentId })
+      .from(reportComments)
+      .where(and(eq(reportComments.id, input.parentId), eq(reportComments.reportId, id)))
+      .limit(1);
+    if (p.length === 0) return c.json({ error: "找不到要回覆的留言" }, 404);
+    resolvedParentId = p[0].parentId ?? p[0].id;
+  }
+
+  const ipHash = await sha256Hex(`${clientIp(c)}:${c.env.IP_SALT}`);
+  const since = new Date(Date.now() - 3_600_000);
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(reportComments)
+    .where(and(eq(reportComments.ipHash, ipHash), gt(reportComments.createdAt, since)));
+  if (n >= 20) return c.json({ error: "留言太頻繁了，請稍後再試" }, 429);
+
+  const rows = await db
+    .insert(reportComments)
+    .values({
+      reportId: id,
+      parentId: resolvedParentId,
+      authorName: input.authorName?.trim() || "匿名鳥友",
+      content: input.content,
+      ipHash,
+    })
+    .returning({
+      id: reportComments.id,
+      reportId: reportComments.reportId,
+      parentId: reportComments.parentId,
+      authorName: reportComments.authorName,
+      content: reportComments.content,
+      createdAt: reportComments.createdAt,
+    });
+
+  const row = rows[0];
+  return c.json({ ...row, createdAt: row.createdAt.toISOString() } satisfies ReportCommentDto, 201);
 });

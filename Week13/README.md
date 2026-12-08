@@ -221,7 +221,15 @@ bash scripts/budget.sh
 
 在 WSL 環境下用 VS Code 開啟整個專案資料夾（注意：**一定要開啟根目錄 `lean-minilib`**，不要只開單一檔案或子資料夾，否則 `lake` 找不到設定檔）
 
+回到 PowerShell 終端機，下載老師專案使用的 v4.36.0 並驗證：
 
+```bash
+
+& "$env:USERPROFILE\.elan\bin\elan.exe" toolchain install leanprover/lean4:v4.36.0`
+
+`& "$env:USERPROFILE\.elan\bin\lean.exe" --version`
+
+```
 進入 VS Code 後：
 
 1. 左側打開 `Minilib/` 資料夾，挑一個感興趣的檔案（例如 `Minilib/Complex.lean` 或 `Minilib/Prob.lean`）。

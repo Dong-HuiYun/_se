@@ -13,6 +13,7 @@ export type Bindings = {
   REPORT_LIMIT_PER_HOUR?: string;
   AI_LIMIT_PER_HOUR?: string;
   AI_LIMIT_PER_DAY?: string;
+  LIVE_HUB?: DurableObjectNamespace;
 };
 
 export type AppEnv = { Bindings: Bindings };

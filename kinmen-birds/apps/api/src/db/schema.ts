@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, index, primaryKey } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 // ─── 鳥類基本資料 ───
@@ -92,5 +92,83 @@ export const aiRequests = sqliteTable(
   (t) => ({
     ipTimeIdx: index("idx_ai_ip_time").on(t.ipHash, t.createdAt),
     timeIdx: index("idx_ai_time").on(t.createdAt),
+  })
+);
+
+// ─── 鳥友回報按讚（每組 IP 雜湊對每筆回報最多讚一次）───
+export const reportLikes = sqliteTable(
+  "report_likes",
+  {
+    reportId: integer("report_id").notNull().references(() => userReports.id, { onDelete: "cascade" }),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.reportId, t.ipHash] }),
+    reportIdx: index("idx_report_likes_report").on(t.reportId),
+  })
+);
+
+// ─── 聽音辨鳥大挑戰排行榜 ───
+export const quizScores = sqliteTable(
+  "quiz_scores",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    nickname: text("nickname").notNull(),
+    score: integer("score").notNull(),
+    total: integer("total").notNull(),
+    timeMs: integer("time_ms").notNull(),
+    ipHash: text("ip_hash"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    rankIdx: index("idx_quiz_rank").on(t.score, t.timeMs),
+    ipTimeIdx: index("idx_quiz_ip_time").on(t.ipHash, t.createdAt),
+  })
+);
+
+// ─── iNaturalist 金門近期真實鳥訊快取（由 Cron Trigger 定時同步）───
+export const inatLiveSightings = sqliteTable(
+  "inat_live_sightings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    obsId: integer("obs_id").notNull().unique(),
+    birdSlug: text("bird_slug"),
+    nameZh: text("name_zh").notNull(),
+    scientificName: text("scientific_name").notNull(),
+    observerName: text("observer_name").notNull(),
+    observedOn: text("observed_on").notNull(),
+    placeGuess: text("place_guess"),
+    lat: real("lat"),
+    lng: real("lng"),
+    obscured: integer("obscured", { mode: "boolean" }).notNull().default(false),
+    photoUrl: text("photo_url"),
+    uri: text("uri").notNull(),
+    syncedAt: integer("synced_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    obsDateIdx: index("idx_inat_live_date").on(t.observedOn),
+  })
+);
+
+// ─── 鳥友回報評論與回覆 ───
+export const reportComments = sqliteTable(
+  "report_comments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    reportId: integer("report_id").notNull().references(() => userReports.id, { onDelete: "cascade" }),
+    parentId: integer("parent_id"), // 若為回覆某則留言則存該留言 id；主留言為 null
+    authorName: text("author_name").notNull(),
+    content: text("content").notNull(),
+    ipHash: text("ip_hash"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    reportTimeIdx: index("idx_comments_report_time").on(t.reportId, t.createdAt),
+    ipTimeIdx: index("idx_comments_ip_time").on(t.ipHash, t.createdAt),
   })
 );

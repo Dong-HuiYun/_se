@@ -1,12 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
-import type { BirdDto, LatLng, ObservationsFile, ReportDto, SightingDto } from "@kinmen/shared";
-import { fetchBirds, fetchReports, fetchSightings } from "./api/client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BirdDto, InatLiveDto, LatLng, ObservationsFile, ReportDto, SightingDto } from "@kinmen/shared";
+import { fetchBirds, fetchInatLive, fetchReports, fetchSightings, mediaUrl, toggleReportLike } from "./api/client";
 import { fetchObservations } from "./api/observations";
 import KinmenMap from "./components/map/KinmenMap";
 import BirdList from "./components/bird/BirdList";
 import DetailPanel from "./components/bird/DetailPanel";
+import BirdInteractModal from "./components/bird/BirdInteractModal";
 import ReportForm from "./components/report/ReportForm";
 import AskPanel from "./components/ai/AskPanel";
+import MonthSlider from "./components/map/MonthSlider";
+import { loadPassport, savePassport, type PassportState } from "./lib/passport";
+import ExplorePanel, { KINMEN_ROUTES } from "./components/explore/ExplorePanel";
+import { identifyEnabled } from "./api/identify";
+import QuickIdentifyModal from "./components/report/QuickIdentifyModal";
+import LiveReportsCard from "./components/report/LiveReportsCard";
+import QuizModal from "./components/quiz/QuizModal";
+import ReportDetailModal from "./components/report/ReportDetailModal";
+
+function liveWsUrl() {
+  const apiBase = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "");
+  if (apiBase) return `${apiBase.replace(/^http/, "ws")}/api/live`;
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${window.location.host}/api/live`;
+}
 
 export default function App() {
   const [birds, setBirds] = useState<BirdDto[]>([]);
@@ -18,33 +34,147 @@ export default function App() {
   const [filterSlug, setFilterSlug] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
+  const [mobileListOpen, setMobileListOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [coords, setCoords] = useState<LatLng | null>(null);
   const [asking, setAsking] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const [heatMonth, setHeatMonth] = useState<number | null>(null);
+  const [passport, setPassport] = useState<PassportState>(loadPassport);
+
+  const [exploring, setExploring] = useState(false);
+  const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
+
+  const [returnToExplore, setReturnToExplore] = useState(false);
+
+  const [quickModalTab, setQuickModalTab] = useState<"photo" | "guess" | null>(null);
+  const [reportPreset, setReportPreset] = useState<{ birdSlug: string; photo: Blob } | null>(null);
+  const [focusedReport, setFocusedReport] = useState<{ report: ReportDto; seq: number } | null>(null);
+
+  const [inatLive, setInatLive] = useState<InatLiveDto[]>([]);
+  const [focusedInat, setFocusedInat] = useState<{ item: InatLiveDto; seq: number } | null>(null);
+
+  const [detailCollapsed, setDetailCollapsed] = useState(false);
+
+  const [activeReportId, setActiveReportId] = useState<number | null>(null);
+  const activeReport = useMemo(
+    () => reports.find((r) => r.id === activeReportId) ?? null,
+    [reports, activeReportId]
+  );
+  const [onlineCount, setOnlineCount] = useState<number | null>(null);
+  const [liveNotice, setLiveNotice] = useState<ReportDto | null>(null);
+
+  const unlockExplored = (slug: string) => {
+    setPassport((prev) => {
+      if (prev.explored.includes(slug)) return prev;
+      const next = { ...prev, explored: [...prev.explored, slug] };
+      savePassport(next);
+      return next;
+    });
+  };
+
+  const unlockPhoto = (slug: string) => {
+    setPassport((prev) => {
+      if (prev.photographed.includes(slug)) return prev;
+      const next = { ...prev, photographed: [...prev.photographed, slug] };
+      savePassport(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let hideNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+    let disposed = false;
+
+    const connect = () => {
+      if (disposed) return;
+      ws = new WebSocket(liveWsUrl());
+      ws.onopen = () => {
+        pingTimer = setInterval(() => {
+          if (ws?.readyState === WebSocket.OPEN) ws.send("ping");
+        }, 30_000);
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data)) as
+            | { type: "presence"; count: number }
+            | { type: "new_report"; report: ReportDto };
+          if (msg.type === "presence") {
+            setOnlineCount(msg.count);
+          } else if (msg.type === "new_report" && msg.report) {
+            setReports((prev) => (prev.some((r) => r.id === msg.report.id) ? prev : [msg.report, ...prev]));
+            setLiveNotice(msg.report);
+            if (hideNoticeTimer) clearTimeout(hideNoticeTimer);
+            hideNoticeTimer = setTimeout(() => setLiveNotice(null), 9000);
+          }
+        } catch {}
+      };
+      ws.onclose = () => {
+        if (pingTimer) clearInterval(pingTimer);
+        if (!disposed) retryTimer = setTimeout(connect, 4000);
+      };
+    };
+
+    connect();
+    return () => {
+      disposed = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      if (hideNoticeTimer) clearTimeout(hideNoticeTimer);
+      if (pingTimer) clearInterval(pingTimer);
+      ws?.close();
+    };
+  }, []);
 
   useEffect(() => {
     Promise.all([
       fetchBirds(),
       fetchSightings(),
       fetchReports().catch(() => [] as ReportDto[]),
-      fetchObservations().catch(() => null), // 熱力圖資料缺了不該讓整個網站壞掉
-    ])
-      .then(([b, s, r, o]) => {
-        setBirds(b);
-        setSightings(s);
-        setReports(r);
-        setObservations(o);
-      })
+      fetchObservations().catch(() => null),
+      fetchInatLive().catch(() => [] as InatLiveDto[]),
+    ]).then(([b, s, r, o, live]) => {
+      setBirds(b);
+      setSightings(s);
+      setReports(r);
+      setObservations(o);
+      setInatLive(live);
+      const sharedId = Number(new URLSearchParams(window.location.search).get("report"));
+      if (sharedId && r.some((item) => item.id === sharedId)) {
+        const target = r.find((item) => item.id === sharedId)!;
+        setActiveReportId(target.id);
+        setFocusedReport({ report: target, seq: 1 });
+      }
+    })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoaded(true));
   }, []);
 
-  // 沒選鳥種時不顯示 3D 鳥（改看熱力圖）；選了才顯示該鳥種的棲地
-  const visible3D = useMemo(
-    () => (filterSlug ? sightings.filter((s) => s.birdSlug === filterSlug) : []),
-    [sightings, filterSlug]
+  const activeRoute = useMemo(
+    () => KINMEN_ROUTES.find((r) => r.id === activeRouteId) ?? null,
+    [activeRouteId]
   );
+
+  const visible3D = useMemo(() => {
+    if (filterSlug) return sightings.filter((s) => s.birdSlug === filterSlug);
+    if (activeRoute) return sightings.filter((s) => activeRoute.stops.includes(s.locationName));
+    return [];
+  }, [sightings, filterSlug, activeRoute]);
+
+  const routeCoords = useMemo<[number, number][]>(() => {
+    if (!activeRoute || filterSlug) return [];
+    const pts: [number, number][] = [];
+    for (const stop of activeRoute.stops) {
+      const match = sightings.find((s) => s.locationName === stop);
+      if (match) pts.push([match.lng, match.lat]);
+    }
+    return pts;
+  }, [activeRoute, sightings, filterSlug]);
 
   const noLocation = useMemo(() => {
     const has = new Set(sightings.map((s) => s.birdSlug));
@@ -60,19 +190,51 @@ export default function App() {
   const panelSlug = selected?.birdSlug ?? filterSlug;
   const panelBird = birds.find((b) => b.slug === panelSlug) ?? null;
   const filterBird = birds.find((b) => b.slug === filterSlug) ?? null;
+  useEffect(() => {
+    setDetailCollapsed(false);
+  }, [panelSlug]);
+  const playCall = (birdSlug: string) => {
+    const b = birds.find((x) => x.slug === birdSlug);
+    const url = mediaUrl(b?.audioKey ?? null);
+    if (!url) return;
+    audioRef.current?.pause();
+    const a = new Audio(url);
+    a.volume = 0.85;
+    audioRef.current = a;
+    a.play().catch(() => {});
+  };
 
   const handleFilter = (slug: string | null) => {
     setFilterSlug(slug);
     setSelectedId(null);
+    setActiveRouteId(null);
+    setExploring(false);
+    setReturnToExplore(false);
+    setMobileListOpen(false);
   };
 
   const closeReport = () => {
     setReporting(false);
     setPicking(false);
     setCoords(null);
+    setReportPreset(null);
   };
 
-  const busy = reporting || asking;
+  const [quizOpen, setQuizOpen] = useState(false);
+
+  const handleToggleLike = async (id: number) => {
+    try {
+      const res = await toggleReportLike(id);
+      setReports((prev) => prev.map((r) => (r.id === id ? { ...r, likeCount: res.likeCount } : r)));
+      return res;
+    } catch {
+      return null;
+    }
+  };
+
+  const busy = reporting || asking || exploring || Boolean(quickModalTab) || quizOpen;
+
+  const [showCaption, setShowCaption] = useState(false);
 
   const caption = !loaded
     ? null
@@ -82,21 +244,45 @@ export default function App() {
         ? `熱力圖與 3D 標記：${filterBird.nameZh}`
         : "熱力圖：全部鳥類的目擊密度（不含位置受保護的鳥種）。選一種鳥可顯示 3D 標記。";
 
+  useEffect(() => {
+    if (!caption) {
+      setShowCaption(false);
+      return;
+    }
+    setShowCaption(true);
+    const timer = setTimeout(() => setShowCaption(false), 3500);
+    return () => clearTimeout(timer);
+  }, [caption]);
+
   return (
-    <div className="flex h-dvh flex-col bg-slate-950 text-slate-100 md:flex-row">
-      <aside className="flex max-h-[38dvh] w-full shrink-0 flex-col overflow-y-auto border-slate-800 md:max-h-none md:w-80 md:border-r">
-        <header className="border-b border-slate-800 p-4">
-          <h1 className="text-lg font-bold">🐦 金門鳥類生態互動地圖</h1>
-          <p className="mt-1 text-xs text-slate-400">
-            依 iNaturalist 研究級觀察整理，共 {birds.length || "—"} 種鳥（各至少 80 筆紀錄）
-          </p>
+    <div className="relative flex h-dvh bg-slate-950 text-slate-100">
+      {/* 電腦版左側固定欄；手機版改為可收合的全螢幕抽屜 */}
+      <aside
+        className={`${
+          mobileListOpen ? "fixed inset-0 z-30 flex" : "hidden"
+        } w-full shrink-0 flex-col overflow-y-auto border-slate-800 bg-slate-950 md:static md:z-auto md:flex md:w-80 md:border-r`}
+      >
+        <header className="flex items-start justify-between gap-2 border-b border-slate-800 p-4">
+          <div>
+            <h1 className="text-lg font-bold">🐦 金門鳥類生態互動地圖</h1>
+            <p className="mt-1 text-xs text-slate-400">
+              依 iNaturalist 研究級觀察整理，共 {birds.length || "—"} 種鳥（各至少 80 筆紀錄）
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileListOpen(false)}
+            className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white md:hidden"
+          >
+            ✕ 地圖
+          </button>
         </header>
         {error ? (
           <p className="p-4 text-sm text-red-400">載入失敗：{error}</p>
         ) : !loaded ? (
           <p className="p-4 text-sm text-slate-400">載入中…</p>
         ) : (
-          <BirdList birds={birds} filterSlug={filterSlug} onSelect={handleFilter} noLocation={noLocation} rankOf={rankOf} />
+          <BirdList birds={birds} filterSlug={filterSlug} onSelect={handleFilter} noLocation={noLocation} rankOf={rankOf} passport={passport} onOpenGuess={() => { setMobileListOpen(false); setQuickModalTab("guess"); }}/>
         )}
         <footer className="mt-auto space-y-1 p-3 text-center">
           <p className="text-[10px] text-slate-600">
@@ -115,38 +301,139 @@ export default function App() {
           birds={birds}
           sightings={visible3D}
           reports={reports}
+          inatLive={inatLive}
           observations={observations}
           filterSlug={filterSlug}
           selectedSightingId={selectedId}
-          onPick={(s) => setSelectedId(s?.id ?? null)}
+          routeCoords={routeCoords}
+          onPick={(s) => {
+            if (!s && panelBird && !detailCollapsed) {
+              setDetailCollapsed(true);
+              return;
+            }
+            setSelectedId(s?.id ?? null);
+            if (s) {
+              if (exploring) setReturnToExplore(true);
+              setExploring(false);
+              playCall(s.birdSlug);
+              unlockExplored(s.birdSlug);
+            }
+          }}
           pickMode={picking}
           pickedCoords={coords}
           onMapPick={(c) => {
             setCoords(c);
             setPicking(false);
           }}
+          filterMonth={heatMonth}
+          focusedReport={focusedReport}
+          focusedInat={focusedInat}
+          onToggleReportLike={handleToggleLike}
+          onOpenReportDetail={(r) => setActiveReportId(r.id)}
         />
 
-        {caption && (
-          <div className="pointer-events-none absolute bottom-9 right-3 z-10 max-w-[16rem] rounded-lg bg-slate-900/80 px-3 py-1.5 text-[11px] leading-snug text-slate-300">
+        {caption && !busy && (
+          <div
+            className={`pointer-events-none absolute bottom-24 right-3 z-10 max-w-[16rem] rounded-lg bg-slate-900/85 px-3 py-1.5 text-[11px] leading-snug text-slate-300 shadow transition-opacity duration-500 md:bottom-9 ${
+              showCaption ? "opacity-100" : "opacity-0"
+            } ${panelBird ? "hidden md:block" : ""}`}
+          >
             {caption}
           </div>
         )}
 
+        {/* 頂部操作列：手機版右側預留空間避開地圖縮放鈕 */}
         {!busy && (
-          <div className="absolute left-3 top-3 z-10 flex gap-2">
+          <div className="absolute left-3 right-14 top-3 z-10 flex flex-wrap gap-2 md:right-auto">
             <button
-              onClick={() => setReporting(true)}
-              className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950 shadow hover:bg-amber-400"
+              type="button"
+              onClick={() => setMobileListOpen(true)}
+              className="rounded-lg bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-100 shadow ring-1 ring-slate-700 backdrop-blur hover:bg-slate-800 md:hidden"
+            >
+              🐦 {filterBird ? filterBird.nameZh : `鳥類圖鑑 (${birds.length || "—"})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReturnToExplore(false); setReporting(true); }}
+              className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow hover:bg-amber-400 md:text-sm"
             >
               ＋ 回報賞鳥
             </button>
             <button
-              onClick={() => setAsking(true)}
-              className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold shadow hover:bg-emerald-500"
+              type="button"
+              onClick={() => {
+                setReturnToExplore(false);
+                setQuickModalTab(identifyEnabled ? "photo" : "guess");
+              }}
+              className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-sky-500 md:text-sm"
+            >
+              {identifyEnabled ? "📷 AI 認鳥 / 特徵猜" : "🔍 沒拍到？特徵猜鳥"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setExploring(true)}
+              className={`rounded-lg px-3 py-2 text-xs font-semibold shadow md:text-sm ${
+                activeRouteId ? "bg-sky-500 text-slate-950 hover:bg-sky-400" : "bg-sky-700 text-white hover:bg-sky-600"
+              }`}
+            >
+              🧭 實地探索
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setReturnToExplore(false);
+                setQuizOpen(true);
+              }}
+              className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-violet-500 md:text-sm"
+            >
+              🎧 聽音挑戰
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReturnToExplore(false); setAsking(true); }}
+              className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold shadow hover:bg-emerald-500 md:text-sm"
             >
               🤖 AI 導覽
             </button>
+          </div>
+        )}
+
+        {/* 右上角在線鳥友數（位於地圖縮放指北針下方） */}
+        {onlineCount !== null && !busy && (
+          <div className="pointer-events-none absolute right-3 top-32 z-10 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-emerald-300 shadow-lg backdrop-blur">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            <span>目前有 {onlineCount} 位鳥友在看地圖</span>
+          </div>
+        )}
+
+        {/* 管理員剛審核通過新回報時，全站頂部即時滑入通知 */}
+        {liveNotice && (
+          <div className="absolute inset-x-3 top-3 z-40 mx-auto flex max-w-md items-center justify-between gap-2 rounded-xl border border-amber-400/60 bg-slate-900/95 px-3 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur">
+            <span className="min-w-0 truncate">
+              🎉 剛有鳥友{liveNotice.observerName ? `「${liveNotice.observerName}」` : ""}回報了{" "}
+              <b className="text-amber-300">{liveNotice.count} 隻 {liveNotice.nameZh}</b>！
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = liveNotice;
+                  setLiveNotice(null);
+                  setFocusedReport((prev) => ({ report: target, seq: (prev?.seq ?? 0) + 1 }));
+                }}
+                className="rounded-lg bg-amber-500 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-400"
+              >
+                飛去看
+              </button>
+              <button
+                type="button"
+                onClick={() => setLiveNotice(null)}
+                className="rounded px-1.5 py-1 text-slate-400 hover:text-white"
+                aria-label="關閉通知"
+              >
+                ✕
+              </button>
+            </div>
           </div>
         )}
 
@@ -158,6 +445,9 @@ export default function App() {
             onPickingChange={setPicking}
             onCoordsChange={setCoords}
             onClose={closeReport}
+            onUnlockPhoto={unlockPhoto}
+            initialBirdSlug={reportPreset?.birdSlug}
+            initialPhoto={reportPreset?.photo}
           />
         )}
 
@@ -170,14 +460,126 @@ export default function App() {
             bird={panelBird}
             sightings={sightings.filter((s) => s.birdSlug === panelBird.slug)}
             selected={selected}
-            onPickSighting={(s) => setSelectedId(s.id)}
+            onPickSighting={(s) => {
+              setSelectedId(s.id);
+              playCall(s.birdSlug);
+            }}
             onClose={() => {
               setSelectedId(null);
               setFilterSlug(null);
+              setInteracting(false);
+              if (returnToExplore) {
+                setExploring(true);
+                setReturnToExplore(false);
+              }
             }}
+            onInteract={() => setInteracting(true)}
             rank={rankOf.get(panelBird.slug) ?? null}
             total={birds.length}
             noLocation={noLocation.has(panelBird.slug)}
+            unlockedStatus={passport.photographed.includes(panelBird.slug) ? "photo" : passport.explored.includes(panelBird.slug) ? "explored" : null}
+            collapsed={detailCollapsed}
+            onCollapsedChange={setDetailCollapsed}
+          />
+        )}
+
+        {!busy && interacting && panelBird && (
+          <BirdInteractModal bird={panelBird} onClose={() => setInteracting(false)} onUnlockExplored={unlockExplored}/>
+        )}
+
+        {!busy && (
+          <MonthSlider
+            month={heatMonth}
+            onChange={setHeatMonth}
+            className={`absolute inset-x-3 md:inset-x-auto md:bottom-auto md:left-3 md:top-14 md:w-80 ${
+              panelBird
+                ? detailCollapsed
+                  ? "bottom-16 md:block"
+                  : "hidden md:block"
+                : "bottom-3"
+            }`}
+          />
+        )}
+
+        {exploring && (
+          <ExplorePanel
+            visible={exploring}
+            birds={birds}
+            sightings={sightings}
+            activeRouteId={activeRouteId}
+            onSelectRoute={(rid) => {
+              setActiveRouteId(rid);
+              setFilterSlug(null);
+              setSelectedId(null);
+            }}
+            onPickSighting={(s) => {
+              setSelectedId(s.id);
+              setReturnToExplore(true);
+              setExploring(false);
+              playCall(s.birdSlug);
+              unlockExplored(s.birdSlug);
+            }}
+            onClose={() => {
+              setExploring(false);
+              setReturnToExplore(false);
+            }}
+          />
+        )}
+
+        {!busy && (
+          <LiveReportsCard
+            reports={reports}
+            onFocusReport={(r) => setFocusedReport((prev) => ({ report: r, seq: (prev?.seq ?? 0) + 1 }))}
+            onToggleLike={handleToggleLike}
+            className={`absolute bottom-3 right-3 md:bottom-auto md:right-14 md:top-3 ${
+              panelBird ? "hidden md:block" : ""
+            }`}
+            inatLive={inatLive}
+            onFocusInat={(item) => setFocusedInat((prev) => ({ item, seq: (prev?.seq ?? 0) + 1 }))}
+          />
+        )}
+
+        {quickModalTab && (
+          <QuickIdentifyModal
+            birds={birds}
+            initialTab={quickModalTab}
+            onUnlockPhoto={unlockPhoto}
+            onProceedToReport={(birdSlug, photo) => {
+              setQuickModalTab(null);
+              setReportPreset({ birdSlug, photo });
+              setReporting(true);
+              navigator.geolocation?.getCurrentPosition(
+                (p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }),
+                () => {},
+                { timeout: 5000 }
+              );
+            }}
+            onSelectBirdOnMap={(slug) => {
+              setQuickModalTab(null);
+              handleFilter(slug);
+            }}
+            onClose={() => setQuickModalTab(null)}
+          />
+        )}
+
+        {quizOpen && (
+          <QuizModal birds={birds} onUnlockExplored={unlockExplored} onClose={() => setQuizOpen(false)} />
+        )}
+
+        {activeReport && (
+          <ReportDetailModal
+            report={activeReport}
+            onToggleLike={handleToggleLike}
+            onCommentAdded={(id) =>
+              setReports((prev) =>
+                prev.map((r) => (r.id === id ? { ...r, commentCount: (r.commentCount ?? 0) + 1 } : r))
+              )
+            }
+            onViewBird={(slug) => {
+              setActiveReportId(null);
+              handleFilter(slug);
+            }}
+            onClose={() => setActiveReportId(null)}
           />
         )}
       </main>

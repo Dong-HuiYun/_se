@@ -12,7 +12,7 @@ export default function BirdMedia({ bird }: { bird: BirdDto }) {
     <div className="mt-3 space-y-3">
       {img && imgOk && (
         <figure>
-          <img src={img} alt={bird.nameZh} loading="lazy" onError={() => setImgOk(false)} className="h-40 w-full rounded-lg object-cover" />
+          <img src={img} alt={bird.nameZh} loading="lazy" onError={() => setImgOk(false)} className="h-56 w-full rounded-lg object-cover object-[50%_20%]" />
           {bird.imageCredit && <figcaption className="mt-1 text-[10px] text-slate-500">{bird.imageCredit}</figcaption>}
         </figure>
       )}

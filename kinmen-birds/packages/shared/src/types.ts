@@ -73,6 +73,8 @@ export interface ReportDto {
   observerName: string | null;
   notes: string | null;
   photoKey: string | null;
+  likeCount?: number;
+  commentCount?: number;
 }
 
 export interface AdminReportDto extends ReportDto {
@@ -82,4 +84,52 @@ export interface AdminReportDto extends ReportDto {
 
 export interface AskResponse {
   answer: string;
+}
+
+export interface QuizScoreDto {
+  id: number;
+  nickname: string;
+  score: number;
+  total: number;
+  timeMs: number;
+  createdAt: string; // ISO
+}
+
+export interface InatLiveDto {
+  obsId: number;
+  birdSlug: string | null;
+  nameZh: string;
+  scientificName: string;
+  observerName: string;
+  observedOn: string; // YYYY-MM-DD
+  placeGuess: string | null;
+  lat: number | null;
+  lng: number | null;
+  obscured: boolean;
+  photoUrl: string | null;
+  uri: string;
+}
+
+export interface ReportCommentDto {
+  id: number;
+  reportId: number;
+  parentId: number | null;
+  authorName: string;
+  content: string;
+  createdAt: string; // ISO
+}
+
+export interface GuessBirdCandidate {
+  birdSlug: string;
+  nameZh: string;
+  confidence: "high" | "medium" | "low";
+  reason: string;
+}
+
+export interface GuessBirdResponse {
+  candidates: GuessBirdCandidate[];
+}
+
+export interface BirdChatResponse {
+  reply: string;
 }

@@ -1,5 +1,5 @@
 import type {
-  AdminReportDto, AskResponse, BirdDto, ReportDto, ReportInput, ReportStatus, SightingDto,
+  AdminReportDto, AskResponse, BirdDto, QuizScoreDto, QuizScoreInput, ReportDto, ReportInput, ReportStatus, SightingDto, InatLiveDto, ReportCommentDto, ReportCommentInput, BirdChatResponse, GuessBirdResponse, 
 } from "@kinmen/shared";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -53,8 +53,57 @@ export const setReportStatus = (token: string, id: number, status: ReportStatus)
     body: JSON.stringify({ status }),
   });
 
+/** 永久刪除一筆回報與它的照片，無法復原 */
+export const deleteReport = (token: string, id: number) =>
+  request<{ id: number; deleted: boolean }>(`/api/admin/reports/${id}`, {
+    method: "DELETE",
+    headers: auth(token),
+  });
+
 export async function fetchAdminPhoto(token: string, key: string): Promise<Blob> {
   const res = await fetch(`${BASE}/api/admin/photo/${key}`, { headers: auth(token) });
   if (!res.ok) throw new ApiError("照片載入失敗", res.status);
   return res.blob();
 }
+
+export const toggleReportLike = (id: number) =>
+  request<{ reportId: number; liked: boolean; likeCount: number }>(`/api/reports/${id}/like`, { method: "POST" });
+
+export const fetchQuizLeaderboard = () => request<QuizScoreDto[]>("/api/quiz/leaderboard");
+
+export const submitQuizScore = (input: QuizScoreInput) =>
+  request<QuizScoreDto>("/api/quiz/score", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+export const fetchInatLive = () => request<InatLiveDto[]>("/api/inat-live");
+
+export const fetchReportComments = (id: number) =>
+request<ReportCommentDto[]>(`/api/reports/${id}/comments`);
+
+export const postReportComment = (id: number, input: ReportCommentInput) =>
+  request<ReportCommentDto>(`/api/reports/${id}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+export const guessBirdByFeatures = (description: string) =>
+  request<GuessBirdResponse>("/api/ai/guess", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ description }),
+  });
+
+export const chatWithBird = (
+  birdSlug: string,
+  message: string,
+  history?: { role: "user" | "assistant"; content: string }[]
+) =>
+  request<BirdChatResponse>("/api/ai/bird-chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ birdSlug, message, history }),
+  });

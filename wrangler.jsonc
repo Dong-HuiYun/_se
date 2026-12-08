@@ -1,5 +1,22 @@
 {
-  "name": "se",
-  "compatibility_date": "2026-11-06",
-  "assets": { "directory": "./Week7/taipei-hotel/public" }
+	"name": "se",
+	"compatibility_date": "2026-11-06",
+	"assets": {
+		"directory": "./Week7/taipei-hotel/public"
+	},
+	"d1_databases": [
+		{
+			"binding": "kinmen_birds",
+			"database_name": "kinmen-birds",
+			"database_id": "33833777-7eb7-4f8c-909e-b078379aa650",
+			"remote": true
+		}
+	],
+	"r2_buckets": [
+		{
+			"bucket_name": "kinmen-birds-media",
+			"binding": "kinmen_birds_media",
+			"remote": true
+		}
+	]
 }

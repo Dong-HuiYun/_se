@@ -25,3 +25,42 @@ export const askInputSchema = z.object({
 });
 
 export type AskInput = z.infer<typeof askInputSchema>;
+
+export const quizScoreInputSchema = z.object({
+  nickname: z.string().trim().min(1).max(20),
+  score: z.number().int().min(0).max(20),
+  total: z.number().int().min(1).max(20),
+  timeMs: z.number().int().min(500).max(600_000),
+});
+
+export type QuizScoreInput = z.infer<typeof quizScoreInputSchema>;
+
+export const reportCommentInputSchema = z.object({
+  authorName: z.string().trim().max(20).optional(),
+  content: z.string().trim().min(1).max(300),
+  parentId: z.number().int().positive().nullable().optional(),
+});
+
+export type ReportCommentInput = z.infer<typeof reportCommentInputSchema>;
+
+export const guessBirdInputSchema = z.object({
+  description: z.string().trim().min(2).max(200),
+});
+
+export type GuessBirdInput = z.infer<typeof guessBirdInputSchema>;
+
+export const birdChatInputSchema = z.object({
+  birdSlug: z.string().trim().min(1).max(64),
+  message: z.string().trim().min(1).max(200),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(400),
+      })
+    )
+    .max(6)
+    .optional(),
+});
+
+export type BirdChatInput = z.infer<typeof birdChatInputSchema>;

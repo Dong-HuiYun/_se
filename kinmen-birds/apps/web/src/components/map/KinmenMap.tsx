@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import type { FilterSpecification, GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { BirdDto, LatLng, ObservationsFile, ReportDto, SightingDto } from "@kinmen/shared";
+import type { BirdDto, InatLiveDto, LatLng, ObservationsFile, ReportDto, SightingDto } from "@kinmen/shared";
 import { mediaUrl } from "../../api/client";
 import { BirdLayer } from "../three/BirdLayer";
 
@@ -13,8 +13,37 @@ const REPORT_SOURCE = "reports";
 const REPORT_LAYER = "reports-circle";
 const HEAT_SOURCE = "observations";
 const HEAT_LAYER = "observations-heat";
+const ROUTE_SOURCE = "route";
+const ROUTE_LAYER = "route-line";
+const INAT_SOURCE = "inat-live";
+const INAT_LAYER = "inat-live-circle";
 
 type GeoData = Parameters<GeoJSONSource["setData"]>[0];
+
+const routeToGeoJSON = (coords: [number, number][]): GeoData => ({
+  type: "FeatureCollection",
+  features: coords.length >= 2
+    ? [{ type: "Feature" as const, geometry: { type: "LineString" as const, coordinates: coords }, properties: {} }]
+    : [],
+});
+
+const inatToGeoJSON = (items: InatLiveDto[]): GeoData => ({
+  type: "FeatureCollection",
+  features: items
+    .filter((item) => !item.obscured && item.lat !== null && item.lng !== null)
+    .map((item) => ({
+      type: "Feature" as const,
+      geometry: { type: "Point" as const, coordinates: [item.lng!, item.lat!] },
+      properties: {
+        nameZh: item.nameZh,
+        observedOn: item.observedOn,
+        placeGuess: item.placeGuess ?? "",
+        observerName: item.observerName,
+        photoUrl: item.photoUrl ?? "",
+        uri: item.uri,
+      },
+    })),
+});
 
 const reportsToGeoJSON = (reports: ReportDto[]): GeoData => ({
   type: "FeatureCollection",
@@ -22,12 +51,14 @@ const reportsToGeoJSON = (reports: ReportDto[]): GeoData => ({
     type: "Feature" as const,
     geometry: { type: "Point" as const, coordinates: [r.lng, r.lat] },
     properties: {
+      id: r.id,
       birdName: r.nameZh,
       count: r.count,
       observedAt: r.observedAt,
       observer: r.observerName ?? "",
       notes: r.notes ?? "",
       photoKey: r.photoKey ?? "",
+      likeCount: r.likeCount ?? 0,
     },
   })),
 });
@@ -43,8 +74,194 @@ const obsToGeoJSON = (o: ObservationsFile | null): GeoData => ({
 });
 
 /** 選了某種鳥就只顯示牠的點；索引 -1（找不到）會讓畫面上沒有任何熱度，這是預期行為 */
-const heatFilter = (o: ObservationsFile | null, slug: string | null): FilterSpecification | null =>
-  slug ? ["==", ["get", "s"], o?.species.indexOf(slug) ?? -1] : null;
+const heatFilter = (
+  o: ObservationsFile | null,
+  slug: string | null,
+  month: number | null
+): FilterSpecification | null => {
+  const idx = slug ? (o?.species.indexOf(slug) ?? -1) : null;
+  if (idx !== null && month !== null) {
+    return ["all", ["==", ["get", "s"], idx], ["==", ["get", "m"], month]];
+  }
+  if (idx !== null) return ["==", ["get", "s"], idx];
+  if (month !== null) return ["==", ["get", "m"], month];
+  return null;
+};
+
+const LIKED_KEY = "kinmen-birds-liked-reports-v1";
+
+function getLikedSet(): Set<number> {
+  try {
+    const raw = localStorage.getItem(LIKED_KEY);
+    return new Set(raw ? (JSON.parse(raw) as number[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function setLikedInStorage(id: number, liked: boolean) {
+  try {
+    const s = getLikedSet();
+    if (liked) s.add(id);
+    else s.delete(id);
+    localStorage.setItem(LIKED_KEY, JSON.stringify([...s]));
+  } catch {}
+}
+
+function openReportPopup(
+  map: maplibregl.Map,
+  lngLat: maplibregl.LngLatLike,
+  report: ReportDto,
+  popupRef: React.MutableRefObject<maplibregl.Popup | null>,
+  onToggleLikeRef: React.MutableRefObject<((id: number) => Promise<{ liked: boolean; likeCount: number } | null>) | undefined>,
+  onOpenDetailRef: React.MutableRefObject<((r: ReportDto) => void) | undefined>,
+  reportsRef: React.MutableRefObject<ReportDto[]>
+) {
+  popupRef.current?.remove();
+
+  const box = document.createElement("div");
+  box.style.cssText = "font-size:12px;line-height:1.5;color:#0f172a;min-width:210px;max-width:240px";
+
+  // 頂部列：左邊標題＋時間＋回報者 ｜ 右上角「👏 讚」按鈕
+  const header = document.createElement("div");
+  header.style.cssText = "display:flex;justify-content:space-between;align-items:flex-start;gap:8px";
+
+  const info = document.createElement("div");
+  const line = (text: string, bold = false, target: HTMLElement = box) => {
+    const el = document.createElement("div");
+    el.textContent = text;
+    if (bold) el.style.fontWeight = "600";
+    target.appendChild(el);
+  };
+  line(`${report.nameZh} × ${report.count}`, true, info);
+  line(new Date(report.observedAt).toLocaleString("zh-TW"), false, info);
+  if (report.observerName) line(`回報者：${report.observerName}`, false, info);
+  header.appendChild(info);
+
+  // 右上角直接按讚鈕
+  const likeBtn = document.createElement("button");
+  likeBtn.type = "button";
+  const applyLikeStyle = (isLiked: boolean, count: number) => {
+    likeBtn.textContent = `👏 ${count}`;
+    likeBtn.style.cssText = isLiked
+      ? "flex-shrink:0;border:1px solid #fb7185;background:#ffe4e6;color:#be123c;border-radius:9999px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer"
+      : "flex-shrink:0;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:9999px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer";
+  };
+  applyLikeStyle(getLikedSet().has(report.id), report.likeCount ?? 0);
+
+  let likeBusy = false;
+  likeBtn.onclick = async (ev) => {
+    ev.stopPropagation();
+    if (likeBusy || !onToggleLikeRef.current) return;
+    likeBusy = true;
+    try {
+      const res = await onToggleLikeRef.current(report.id);
+      if (res) {
+        setLikedInStorage(report.id, res.liked);
+        applyLikeStyle(res.liked, res.likeCount);
+      }
+    } finally {
+      likeBusy = false;
+    }
+  };
+  header.appendChild(likeBtn);
+  box.appendChild(header);
+
+  if (report.notes) {
+    const noteEl = document.createElement("div");
+    noteEl.textContent = report.notes;
+    noteEl.style.cssText = "margin-top:4px;color:#334155";
+    box.appendChild(noteEl);
+  }
+
+  if (report.photoKey) {
+    const img = document.createElement("img");
+    img.src = mediaUrl(report.photoKey) ?? "";
+    img.alt = "回報照片";
+    img.loading = "lazy";
+    img.style.cssText = "margin-top:6px;width:100%;max-height:170px;object-fit:cover;border-radius:6px;cursor:pointer";
+    img.onerror = () => img.remove();
+    img.onclick = (ev) => {
+      ev.stopPropagation();
+      const latest = reportsRef.current.find((r) => r.id === report.id) ?? report;
+      popupRef.current?.remove();
+      onOpenDetailRef.current?.(latest);
+    };
+    box.appendChild(img);
+  }
+
+  // 底部「詳情・留言 / 分享」按鈕
+  const detailBtn = document.createElement("button");
+  detailBtn.type = "button";
+  const cCount = report.commentCount ?? 0;
+  detailBtn.textContent = cCount > 0 ? `💬 詳情・留言 / 分享 (${cCount})` : "💬 詳情・留言 / 分享";
+  detailBtn.style.cssText =
+    "margin-top:6px;width:100%;border:none;border-radius:6px;background:#0f172a;color:#f8fafc;padding:6px 8px;font-size:11px;font-weight:600;cursor:pointer";
+  detailBtn.onclick = (ev) => {
+    ev.stopPropagation();
+    const latest = reportsRef.current.find((r) => r.id === report.id) ?? report;
+    popupRef.current?.remove();
+    onOpenDetailRef.current?.(latest);
+  };
+  box.appendChild(detailBtn);
+
+  popupRef.current = new maplibregl.Popup({ offset: 10, closeButton: false })
+    .setLngLat(lngLat)
+    .setDOMContent(box)
+    .addTo(map);
+}
+
+function openInatPopup(
+  map: maplibregl.Map,
+  lngLat: maplibregl.LngLatLike,
+  item: {
+    nameZh: string;
+    observedOn: string;
+    placeGuess?: string | null;
+    observerName: string;
+    photoUrl?: string | null;
+    uri: string;
+  },
+  popupRef: React.MutableRefObject<maplibregl.Popup | null>
+) {
+  popupRef.current?.remove();
+  const box = document.createElement("div");
+  box.style.cssText = "font-size:12px;line-height:1.5;color:#0f172a";
+  const line = (text: string, bold = false) => {
+    const el = document.createElement("div");
+    el.textContent = text;
+    if (bold) el.style.fontWeight = "600";
+    box.appendChild(el);
+  };
+  line(`📡 ${item.nameZh}（iNaturalist 野外目擊）`, true);
+  line(`日期：${item.observedOn}`);
+  if (item.placeGuess) line(`地點：${item.placeGuess}`);
+  line(`觀察者：${item.observerName}`);
+
+  if (item.photoUrl?.startsWith("https://")) {
+    const img = document.createElement("img");
+    img.src = item.photoUrl;
+    img.alt = item.nameZh;
+    img.loading = "lazy";
+    img.style.cssText = "margin-top:6px;width:200px;max-width:100%;border-radius:6px";
+    img.onerror = () => img.remove();
+    box.appendChild(img);
+  }
+  if (item.uri.startsWith("https://")) {
+    const a = document.createElement("a");
+    a.href = item.uri;
+    a.target = "_blank";
+    a.rel = "noreferrer";
+    a.textContent = "🔗 在 iNaturalist 查看紀錄";
+    a.style.cssText = "display:block;margin-top:6px;color:#0284c7;text-decoration:underline";
+    box.appendChild(a);
+  }
+
+  popupRef.current = new maplibregl.Popup({ offset: 10, closeButton: false })
+    .setLngLat(lngLat)
+    .setDOMContent(box)
+    .addTo(map);
+}
 
 interface Props {
   birds: BirdDto[];
@@ -57,16 +274,25 @@ interface Props {
   pickMode: boolean;
   pickedCoords: LatLng | null;
   onMapPick: (c: LatLng) => void;
+  filterMonth: number | null;
+  routeCoords?: [number, number][];
+  focusedReport?: { report: ReportDto; seq: number } | null;
+  focusedInat?: { item: InatLiveDto; seq: number } | null;
+  inatLive: InatLiveDto[];
+  onToggleReportLike?: (id: number) => Promise<{ liked: boolean; likeCount: number } | null>;
+  onOpenReportDetail?: (r: ReportDto) => void;
 }
 
 export default function KinmenMap({
-  birds, sightings, reports, observations, filterSlug, selectedSightingId, onPick, pickMode, pickedCoords, onMapPick,
+  birds, sightings, reports, observations, filterSlug, selectedSightingId, onPick, pickMode, pickedCoords, onMapPick, filterMonth, routeCoords, focusedReport, focusedInat, inatLive, onToggleReportLike, onOpenReportDetail,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const layerRef = useRef<BirdLayer | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const didMount = useRef(false);
+  const routeRef = useRef(routeCoords ?? []);
+  const reportPopupRef = useRef<maplibregl.Popup | null>(null);
 
   // 事件處理器與 load 回呼只註冊一次，所以用 ref 取得最新的 props
   const onPickRef = useRef(onPick);
@@ -75,12 +301,22 @@ export default function KinmenMap({
   const reportsRef = useRef(reports);
   const obsRef = useRef(observations);
   const filterRef = useRef(filterSlug);
+  const monthRef = useRef(filterMonth);
+  const inatRef = useRef(inatLive);
+  const onToggleLikeRef = useRef(onToggleReportLike);
+  const onOpenDetailRef = useRef(onOpenReportDetail);
+
   onPickRef.current = onPick;
   onMapPickRef.current = onMapPick;
   pickModeRef.current = pickMode;
   reportsRef.current = reports;
   obsRef.current = observations;
   filterRef.current = filterSlug;
+  monthRef.current = filterMonth;
+  routeRef.current = routeCoords ?? [];
+  inatRef.current = inatLive;
+  onToggleLikeRef.current = onToggleReportLike;
+  onOpenDetailRef.current = onOpenReportDetail;
 
   // 初始化地圖（只一次）
   useEffect(() => {
@@ -91,6 +327,11 @@ export default function KinmenMap({
       zoom: HOME.zoom,
       pitch: HOME.pitch,
       maxPitch: 70,
+    });
+    map.on("styleimagemissing", (e) => {
+      if (!map.hasImage(e.id)) {
+        map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+      }
     });
     const layer = new BirdLayer();
 
@@ -104,7 +345,6 @@ export default function KinmenMap({
         type: "heatmap",
         source: HEAT_SOURCE,
         maxzoom: 17,
-        filter: heatFilter(obsRef.current, filterRef.current) ?? undefined,
         paint: {
           "heatmap-weight": 1,
           "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 15, 1.6],
@@ -119,6 +359,35 @@ export default function KinmenMap({
           ],
           // 放大到很近時淡出，讓下面的底圖與 3D 鳥類看得清楚
           "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.9, 17, 0.35],
+        },
+      });
+      const initialFilter = heatFilter(obsRef.current, filterRef.current, monthRef.current);
+      if (initialFilter) map.setFilter(HEAT_LAYER, initialFilter);
+
+      map.addSource(ROUTE_SOURCE, { type: "geojson", data: routeToGeoJSON(routeRef.current) });
+      map.addLayer({
+        id: ROUTE_LAYER,
+        type: "line",
+        source: ROUTE_SOURCE,
+        paint: {
+          "line-color": "#38bdf8",
+          "line-width": 4,
+          "line-dasharray": [2, 1.5],
+          "line-opacity": 0.9,
+        },
+      });
+
+      map.addSource(INAT_SOURCE, { type: "geojson", data: inatToGeoJSON(inatRef.current) });
+      map.addLayer({
+        id: INAT_LAYER,
+        type: "circle",
+        source: INAT_SOURCE,
+        paint: {
+          "circle-radius": 7,
+          "circle-color": "#06b6d4",
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
+          "circle-opacity": 0.92,
         },
       });
 
@@ -143,7 +412,9 @@ export default function KinmenMap({
         onMapPickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng });
         return;
       }
-      onPickRef.current(layer.pick(e.point));
+      const picked = layer.pick(e.point);
+      if (picked) layer.triggerAction(picked.id, "fly");
+      onPickRef.current(picked);
     });
 
     // 回報圓點的資訊視窗（用 textContent / DOM API 建立，避免 XSS）
@@ -151,37 +422,34 @@ export default function KinmenMap({
       if (pickModeRef.current) return;
       const props = e.features?.[0]?.properties;
       if (!props) return;
+      const found = reportsRef.current.find((r) => r.id === Number(props.id));
+      if (!found) return;
+      openReportPopup(map, e.lngLat, found, reportPopupRef, onToggleLikeRef, onOpenDetailRef, reportsRef);
+    });
 
-      const box = document.createElement("div");
-      box.style.cssText = "font-size:12px;line-height:1.5;color:#0f172a";
-      const line = (text: string, bold = false) => {
-        const el = document.createElement("div");
-        el.textContent = text;
-        if (bold) el.style.fontWeight = "600";
-        box.appendChild(el);
-      };
-      line(`${props.birdName} × ${props.count}`, true);
-      line(new Date(String(props.observedAt)).toLocaleString("zh-TW"));
-      if (props.observer) line(`回報者：${props.observer}`);
-      if (props.notes) line(String(props.notes));
-      if (props.photoKey) {
-        const img = document.createElement("img");
-        img.src = mediaUrl(String(props.photoKey)) ?? "";
-        img.alt = "回報照片";
-        img.loading = "lazy";
-        img.style.cssText = "margin-top:6px;width:200px;max-width:100%;border-radius:6px";
-        img.onerror = () => img.remove();
-        box.appendChild(img);
-      }
-
-      new maplibregl.Popup({ offset: 10, closeButton: false }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+    map.on("click", INAT_LAYER, (e) => {
+      if (pickModeRef.current) return;
+      const props = e.features?.[0]?.properties;
+      if (!props) return;
+      openInatPopup(
+        map,
+        e.lngLat,
+        {
+          nameZh: String(props.nameZh ?? ""),
+          observedOn: String(props.observedOn ?? ""),
+          placeGuess: props.placeGuess ? String(props.placeGuess) : null,
+          observerName: String(props.observerName ?? ""),
+          photoUrl: props.photoUrl ? String(props.photoUrl) : null,
+          uri: String(props.uri ?? ""),
+        },
+        reportPopupRef
+      );
     });
 
     map.on("mousemove", (e) => {
-      const overReport = map.getLayer(REPORT_LAYER)
-        ? map.queryRenderedFeatures(e.point, { layers: [REPORT_LAYER] }).length > 0
-        : false;
-      map.getCanvas().style.cursor = pickModeRef.current ? "crosshair" : layer.pick(e.point) || overReport ? "pointer" : "";
+      const layers = [REPORT_LAYER, INAT_LAYER].filter((id) => Boolean(map.getLayer(id)));
+      const overDot = layers.length > 0 ? map.queryRenderedFeatures(e.point, { layers }).length > 0 : false;
+      map.getCanvas().style.cursor = pickModeRef.current ? "crosshair" : layer.pick(e.point) || overDot ? "pointer" : "";
     });
 
     mapRef.current = map;
@@ -189,6 +457,8 @@ export default function KinmenMap({
     return () => {
       markerRef.current?.remove();
       markerRef.current = null;
+      reportPopupRef.current?.remove();
+      reportPopupRef.current = null;
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
@@ -224,8 +494,8 @@ export default function KinmenMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getLayer(HEAT_LAYER)) map.setFilter(HEAT_LAYER, heatFilter(observations, filterSlug));
-  }, [observations, filterSlug]);
+    if (map?.getLayer(HEAT_LAYER)) map.setFilter(HEAT_LAYER, heatFilter(observations, filterSlug, filterMonth));
+  }, [observations, filterSlug, filterMonth]);
 
   // 使用者回報資料
   useEffect(() => {
@@ -261,6 +531,33 @@ export default function KinmenMap({
       markerRef.current.setLngLat([pickedCoords.lng, pickedCoords.lat]);
     }
   }, [pickedCoords]);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource(ROUTE_SOURCE) as GeoJSONSource | undefined;
+    src?.setData(routeToGeoJSON(routeCoords ?? []));
+  }, [routeCoords]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusedReport) return;
+    const r = focusedReport.report;
+    map.easeTo({ center: [r.lng, r.lat], zoom: Math.max(map.getZoom(), 14.5), duration: 800 });
+    openReportPopup(map, [r.lng, r.lat], r, reportPopupRef, onToggleLikeRef, onOpenDetailRef, reportsRef);
+  }, [focusedReport]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusedInat) return;
+    const { item } = focusedInat;
+    if (item.lat === null || item.lng === null) return;
+    map.easeTo({ center: [item.lng, item.lat], zoom: Math.max(map.getZoom(), 14.5), duration: 800 });
+    openInatPopup(map, [item.lng, item.lat], item, reportPopupRef);
+  }, [focusedInat]);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource(INAT_SOURCE) as GeoJSONSource | undefined;
+    src?.setData(inatToGeoJSON(inatLive));
+  }, [inatLive]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

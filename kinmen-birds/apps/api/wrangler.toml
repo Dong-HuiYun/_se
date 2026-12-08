@@ -17,9 +17,20 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "kinmen-birds"
-database_id = "REPLACE_WITH_REAL_ID"
+database_id = "33833777-7eb7-4f8c-909e-b078379aa650"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "kinmen-birds-media"
+
+[triggers]
+crons = ["0 */6 * * *"]
+
+[[durable_objects.bindings]]
+name = "LIVE_HUB"
+class_name = "LiveHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveHub"]

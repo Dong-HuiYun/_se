@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AdminReportDto, ReportStatus } from "@kinmen/shared";
-import { fetchAdminReports, setReportStatus } from "../../api/client";
+import { deleteReport, fetchAdminReports, setReportStatus } from "../../api/client";
 import PhotoThumb from "./PhotoThumb";
 
 const STATUS_LABEL: Record<ReportStatus, string> = { pending: "待審核", approved: "已通過", rejected: "已拒絕" };
@@ -38,6 +38,17 @@ export default function AdminPanel() {
       setRows((rs) => rs?.filter((r) => r.id !== id) ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "操作失敗");
+    }
+  }
+
+  async function remove(r: AdminReportDto) {
+    const what = r.photoKey ? "這筆回報與它的照片" : "這筆回報";
+    if (!window.confirm(`永久刪除${what}（${r.nameZh} × ${r.count}）？\n此動作無法復原。`)) return;
+    try {
+      await deleteReport(token, r.id);
+      setRows((rs) => rs?.filter((x) => x.id !== r.id) ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "刪除失敗");
     }
   }
 
@@ -88,13 +99,16 @@ export default function AdminPanel() {
                 {r.notes && <p className="mt-1 text-slate-200">{r.notes}</p>}
                 {r.photoKey && <PhotoThumb token={token} photoKey={r.photoKey} />}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
                 {status !== "approved" && (
                   <button onClick={() => review(r.id, "approved")} className="rounded bg-emerald-600 px-3 py-1 text-xs">通過</button>
                 )}
                 {status !== "rejected" && (
                   <button onClick={() => review(r.id, "rejected")} className="rounded bg-red-700 px-3 py-1 text-xs">拒絕</button>
                 )}
+                <button onClick={() => remove(r)} className="rounded bg-slate-700 px-3 py-1 text-xs text-red-300 hover:bg-slate-600">
+                  永久刪除
+                </button>
               </div>
             </div>
           </li>

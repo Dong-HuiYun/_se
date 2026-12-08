@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { desc, eq } from "drizzle-orm";
-import { reportStatusSchema, reviewInputSchema, type AdminReportDto } from "@kinmen/shared";
+import { reportStatusSchema, reviewInputSchema, type AdminReportDto, type ReportDto } from "@kinmen/shared";
 import { getDb } from "../db/client";
 import { birds, userReports } from "../db/schema";
 import { requireAdmin } from "../middleware/admin";
@@ -75,13 +75,12 @@ adminRoute.patch("/reports/:id", async (c) => {
 
   const db = getDb(c.env.DB);
   const existing = await db
-    .select({ photoKey: userReports.photoKey })
+    .select({ photoKey: userReports.photoKey, status: userReports.status })
     .from(userReports)
     .where(eq(userReports.id, id))
     .limit(1);
   if (existing.length === 0) return c.json({ error: "Not found" }, 404);
 
-  // 拒絕時一併刪除照片（之後即使改回通過，照片也不會回來）
   const patch: { status: typeof parsed.data.status; photoKey?: null } = { status: parsed.data.status };
   if (parsed.data.status === "rejected" && existing[0].photoKey) {
     await c.env.BUCKET.delete(existing[0].photoKey);
@@ -89,6 +88,46 @@ adminRoute.patch("/reports/:id", async (c) => {
   }
 
   await db.update(userReports).set(patch).where(eq(userReports.id, id));
+
+  // 從非通過變成「通過」時，透過 Durable Object 即時廣播給所有在線鳥友
+  if (existing[0].status !== "approved" && parsed.data.status === "approved" && c.env.LIVE_HUB) {
+    const rows = await db
+      .select({
+        id: userReports.id,
+        birdSlug: birds.slug,
+        nameZh: birds.nameZh,
+        lat: userReports.lat,
+        lng: userReports.lng,
+        observedAt: userReports.observedAt,
+        count: userReports.count,
+        observerName: userReports.observerName,
+        notes: userReports.notes,
+        photoKey: userReports.photoKey,
+      })
+      .from(userReports)
+      .innerJoin(birds, eq(userReports.birdId, birds.id))
+      .where(eq(userReports.id, id))
+      .limit(1);
+
+    if (rows[0]) {
+      const dto: ReportDto = {
+        ...rows[0],
+        observedAt: rows[0].observedAt.toISOString(),
+        likeCount: 0,
+        commentCount: 0,
+      };
+      const stub = c.env.LIVE_HUB.get(c.env.LIVE_HUB.idFromName("kinmen-global"));
+      c.executionCtx?.waitUntil(
+        stub
+          .fetch("https://live-hub/broadcast", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "new_report", report: dto }),
+          })
+          .catch((e) => console.error("Broadcast failed:", e))
+      );
+    }
+  }
   return c.json({ id, status: parsed.data.status });
 });
 
@@ -109,4 +148,27 @@ adminRoute.put("/media/*", async (c) => {
     httpMetadata: { contentType: c.req.header("Content-Type") ?? "application/octet-stream" },
   });
   return c.json({ key, size: body.byteLength }, 201);
+});
+
+// 永久刪除一筆回報（連同 R2 裡的照片）。不可復原。
+adminRoute.delete("/reports/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "Invalid id" }, 400);
+
+  const db = getDb(c.env.DB);
+  const rows = await db
+    .select({ photoKey: userReports.photoKey })
+    .from(userReports)
+    .where(eq(userReports.id, id))
+    .limit(1);
+  if (rows.length === 0) return c.json({ error: "Not found" }, 404);
+
+  // 先刪資料列，再刪照片：萬一照片刪除失敗，只會留下一個沒有任何資料指向它的孤兒檔案
+  // （公開的 /api/media/reports/... 會因為查無資料列而回 404），不會留下指向已刪照片的資料。
+  await db.delete(userReports).where(eq(userReports.id, id));
+  const photoKey = rows[0].photoKey;
+  if (photoKey) {
+    await c.env.BUCKET.delete(photoKey).catch((e) => console.error("R2 delete failed:", photoKey, e));
+  }
+  return c.json({ id, deleted: true });
 });

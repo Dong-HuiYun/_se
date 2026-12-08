@@ -37,7 +37,7 @@ async function runWorkersAi(env: Bindings, messages: ChatMessage[]): Promise<str
 
   const out = (await env.AI.run(env.AI_MODEL || DEFAULT_WORKERS_MODEL, {
     messages,
-    max_tokens: 400,
+    max_tokens: 550,
     temperature: 0.3,
   })) as { response?: unknown; choices?: { message?: { content?: unknown } }[] } | null;
 
