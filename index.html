@@ -9,29 +9,50 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* 珠頸斑鳩色票系統 Spotted Dove Palette */
-      --bg-cream: #FAF6F2;          /* 腹部珍珠奶白 */
-      --bg-soft: #F3EAE4;           /* 淺灰粉底 */
+      /* 珠頸斑鳩日間羽色系統 */
+      --bg-cream: #FAF6F2;
+      --bg-soft: #F3EAE4;
       --card-bg: #FFFFFF;
-      --dove-mauve: #D8BFB8;        /* 胸羽淡藕粉 */
-      --dove-mauve-deep: #B9938B;   /* 深藕粉 */
-      --dove-taupe: #8E7F77;        /* 背羽灰褐 */
+      --hero-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(243, 234, 228, 0.88));
+      --dove-mauve: #D8BFB8;
+      --dove-mauve-deep: #B9938B;
+      --dove-taupe: #8E7F77;
       --dove-taupe-dark: #5E524C;
-      --collar-black: #2B2627;      /* 頸部黑斑底色 */
-      --collar-dot: #FAF6F2;        /* 頸部白點 */
-      --coral-feet: #D96B70;        /* 珊瑚紅小腳爪 / 強調色 */
+      --collar-black: #2B2627;
+      --collar-dot: #FAF6F2;
+      --coral-feet: #D96B70;
       --coral-soft: #FCE8E8;
+      --live-green: #2F855A;
+      --live-bg: #E6F4EA;
       --text-main: #2B2627;
       --text-muted: #72655F;
-      --border-soft: rgba(142, 127, 119, 0.2);
+      --border-soft: rgba(142, 127, 119, 0.22);
       --shadow-soft: 0 12px 32px -8px rgba(74, 58, 52, 0.12);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    /* 珠頸斑鳩夜間棲息模式（黑頸斑夜色） */
+    [data-theme="dark"] {
+      --bg-cream: #1B1718;
+      --bg-soft: #282224;
+      --card-bg: #241F20;
+      --hero-bg: linear-gradient(135deg, rgba(42, 36, 38, 0.96), rgba(30, 25, 27, 0.94));
+      --dove-mauve: #8D706A;
+      --dove-mauve-deep: #C49B92;
+      --dove-taupe: #B3A299;
+      --dove-taupe-dark: #E2D5CE;
+      --collar-black: #120F10;
+      --collar-dot: #FAF6F2;
+      --coral-feet: #EA8186;
+      --coral-soft: rgba(234, 129, 134, 0.16);
+      --live-green: #68D391;
+      --live-bg: rgba(104, 211, 145, 0.15);
+      --text-main: #F5EFEA;
+      --text-muted: #B8ABA5;
+      --border-soft: rgba(216, 191, 184, 0.16);
+      --shadow-soft: 0 14px 36px -8px rgba(0, 0, 0, 0.48);
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Quicksand', 'Noto Sans TC', sans-serif;
@@ -40,12 +61,13 @@
       line-height: 1.65;
       min-height: 100vh;
       overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
       background-image:
-        radial-gradient(circle at 12% 18%, rgba(216, 191, 184, 0.28) 0%, transparent 35%),
+        radial-gradient(circle at 12% 18%, rgba(216, 191, 184, 0.22) 0%, transparent 35%),
         radial-gradient(circle at 88% 80%, rgba(217, 107, 112, 0.12) 0%, transparent 38%);
     }
 
-    /* 珠頸斑鳩標誌性「黑底白點珍珠領巾」頂部飾帶 */
+    /* 珠頸斑鳩珍珠領巾飾帶 */
     .collar-ribbon {
       height: 18px;
       width: 100%;
@@ -55,21 +77,62 @@
         radial-gradient(var(--collar-dot) 1.8px, transparent 2.1px);
       background-size: 22px 18px;
       background-position: 0 0, 11px 8px;
-      opacity: 0.94;
+    }
+
+    /* 頂部工具列 */
+    .topbar {
+      max-width: 1060px;
+      margin: 1rem auto 0;
+      padding: 0 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand-mini {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      transition: all 0.25s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-2px);
+      border-color: var(--coral-feet);
     }
 
     .container {
-      max-width: 1040px;
+      max-width: 1060px;
       margin: 0 auto;
-      padding: 2.5rem 1.5rem 6rem;
+      padding: 1.25rem 1.5rem 6rem;
     }
 
     /* Hero 區塊 */
     .hero {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(243, 234, 228, 0.85));
+      background: var(--hero-bg);
       border: 1px solid var(--border-soft);
       border-radius: 28px;
-      padding: 2.5rem 2.5rem;
+      padding: 2.3rem 2.4rem;
       box-shadow: var(--shadow-soft);
       display: grid;
       grid-template-columns: 1.35fr 0.85fr;
@@ -88,10 +151,10 @@
       color: var(--collar-dot);
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       letter-spacing: 0.04em;
-      margin-bottom: 1rem;
+      margin-bottom: 0.9rem;
     }
 
     .hero-badge .dot-pattern {
@@ -107,116 +170,124 @@
     }
 
     .hero h1 {
-      font-size: clamp(1.85rem, 3.5vw, 2.6rem);
+      font-size: clamp(1.75rem, 3.4vw, 2.5rem);
       font-weight: 700;
-      color: var(--text-main);
       line-height: 1.25;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.7rem;
     }
 
-    .hero h1 .highlight {
-      color: var(--coral-feet);
-      position: relative;
-      display: inline-block;
-    }
+    .hero h1 .highlight { color: var(--coral-feet); }
 
     .hero p {
       color: var(--text-muted);
-      font-size: 1.02rem;
-      margin-bottom: 1.5rem;
+      font-size: 1rem;
+      margin-bottom: 1.4rem;
       max-width: 540px;
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.85rem;
+      gap: 0.75rem;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 0.72rem 1.35rem;
+      justify-content: center;
+      gap: 7px;
+      padding: 0.68rem 1.25rem;
       border-radius: 14px;
       font-weight: 700;
-      font-size: 0.94rem;
+      font-size: 0.9rem;
       cursor: pointer;
       text-decoration: none;
       border: none;
-      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
       font-family: inherit;
+    }
+
+    .btn-sm {
+      padding: 0.45rem 0.85rem;
+      font-size: 0.82rem;
+      border-radius: 11px;
     }
 
     .btn-primary {
       background: var(--coral-feet);
       color: #fff;
-      box-shadow: 0 6px 18px rgba(217, 107, 112, 0.32);
+      box-shadow: 0 6px 18px rgba(217, 107, 112, 0.3);
     }
 
     .btn-primary:hover {
-      transform: translateY(-3px) scale(1.02);
-      background: #c95a5f;
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(0.95);
+    }
+
+    .btn-live {
+      background: var(--live-bg);
+      color: var(--live-green);
+      border: 1px solid rgba(47, 133, 90, 0.25);
+    }
+
+    .btn-live:hover {
+      background: var(--live-green);
+      color: #fff;
+      transform: translateY(-2px);
     }
 
     .btn-collar {
       background: var(--collar-black);
       color: var(--collar-dot);
-      position: relative;
-      overflow: hidden;
     }
 
-    .btn-collar:hover {
-      transform: translateY(-3px);
-      background: #3c3536;
-    }
+    .btn-collar:hover { transform: translateY(-2px); opacity: 0.92; }
 
     .btn-ghost {
-      background: rgba(255, 255, 255, 0.8);
+      background: var(--bg-soft);
       color: var(--dove-taupe-dark);
       border: 1px solid var(--border-soft);
     }
 
     .btn-ghost:hover {
-      background: var(--bg-soft);
+      background: var(--dove-mauve);
+      color: #fff;
       transform: translateY(-2px);
     }
 
     /* Hero 右側小斑鳩展示窗 */
     .hero-dove-stage {
-      background: radial-gradient(circle at center, #FFFDFB 0%, #EFE2DC 100%);
+      background: radial-gradient(circle at center, var(--card-bg) 0%, var(--bg-soft) 100%);
       border-radius: 24px;
-      border: 1px dashed rgba(142, 127, 119, 0.35);
+      border: 1px dashed var(--dove-mauve);
       padding: 1.2rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      position: relative;
       cursor: pointer;
       transition: transform 0.3s ease;
     }
 
-    .hero-dove-stage:hover {
-      transform: scale(1.02);
-    }
+    .hero-dove-stage:hover { transform: scale(1.02); }
 
     .hero-dove-tip {
       font-size: 0.8rem;
       color: var(--dove-taupe);
-      font-weight: 600;
+      font-weight: 700;
       margin-top: 0.35rem;
-      background: rgba(255, 255, 255, 0.85);
+      background: var(--card-bg);
       padding: 3px 12px;
       border-radius: 999px;
+      border: 1px solid var(--border-soft);
     }
 
-    /* 專案統計條 */
+    /* 統計儀表板 */
     .stats-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 1rem;
-      margin: 2rem 0 1.5rem;
+      margin: 2rem 0 1.2rem;
       align-items: center;
       justify-content: space-between;
     }
@@ -232,35 +303,43 @@
     .repo-meta-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.6rem;
+      gap: 0.55rem;
     }
 
     .meta-pill {
-      background: #fff;
+      background: var(--card-bg);
       border: 1px solid var(--border-soft);
       padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--text-muted);
       font-family: 'JetBrains Mono', 'Noto Sans TC', monospace;
     }
 
-    /* 篩選標籤 */
-    .filter-tabs {
+    /* 工具列：篩選 + 搜尋 */
+    .controls-row {
       display: flex;
-      gap: 0.6rem;
       flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: space-between;
+      align-items: center;
       margin-bottom: 1.5rem;
     }
 
+    .filter-tabs {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
     .tab-btn {
-      padding: 6px 14px;
+      padding: 7px 14px;
       border-radius: 999px;
       border: 1px solid var(--border-soft);
-      background: rgba(255, 255, 255, 0.75);
+      background: var(--card-bg);
       color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.86rem;
+      font-weight: 700;
+      font-size: 0.85rem;
       cursor: pointer;
       transition: all 0.2s ease;
       font-family: inherit;
@@ -272,10 +351,41 @@
       border-color: var(--dove-taupe);
     }
 
+    .search-box {
+      position: relative;
+      min-width: 230px;
+      flex: 0 1 280px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 14px 8px 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .search-box input:focus { border-color: var(--coral-feet); }
+
+    .search-box::before {
+      content: "🔍";
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.82rem;
+      pointer-events: none;
+    }
+
     /* 作品卡片網格 */
     .project-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 1.4rem;
     }
 
@@ -283,7 +393,7 @@
       background: var(--card-bg);
       border: 1px solid var(--border-soft);
       border-radius: 22px;
-      padding: 1.5rem;
+      padding: 1.45rem;
       box-shadow: 0 6px 20px rgba(74, 58, 52, 0.05);
       transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
       display: flex;
@@ -291,22 +401,22 @@
       justify-content: space-between;
       position: relative;
       overflow: hidden;
-      cursor: pointer;
     }
 
     .project-card::before {
       content: "";
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       height: 5px;
       background: linear-gradient(90deg, var(--dove-mauve), var(--dove-taupe), var(--coral-feet));
-      opacity: 0.8;
+    }
+
+    .project-card.has-demo::before {
+      background: linear-gradient(90deg, #48BB78, var(--coral-feet), var(--dove-mauve));
     }
 
     .project-card:hover {
-      transform: translateY(-6px);
+      transform: translateY(-5px);
       box-shadow: var(--shadow-soft);
       border-color: var(--dove-mauve-deep);
     }
@@ -314,8 +424,9 @@
     .card-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       margin-bottom: 0.8rem;
+      gap: 8px;
     }
 
     .folder-icon {
@@ -326,54 +437,69 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.3rem;
+      font-size: 1.25rem;
+    }
+
+    .badge-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .card-type-badge {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-family: 'JetBrains Mono', monospace;
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: var(--coral-soft);
       color: var(--coral-feet);
-      font-weight: 600;
+      font-weight: 700;
+    }
+
+    .live-badge {
+      background: var(--live-bg);
+      color: var(--live-green);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulseDot 1.8s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
     }
 
     .project-card h3 {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       margin-bottom: 0.45rem;
-      color: var(--text-main);
       word-break: break-word;
     }
 
     .project-card p {
-      font-size: 0.9rem;
+      font-size: 0.89rem;
       color: var(--text-muted);
-      margin-bottom: 1.1rem;
-      flex-grow: 1;
-    }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 0.85rem;
-      border-top: 1px dashed var(--border-soft);
-      font-size: 0.82rem;
-      color: var(--dove-taupe);
-      font-weight: 600;
+      margin-bottom: 0.95rem;
     }
 
     .tag-row {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 0.85rem;
+      margin-bottom: 1rem;
     }
 
     .tech-tag {
-      font-size: 0.75rem;
-      background: var(--bg-cream);
+      font-size: 0.74rem;
+      background: var(--bg-soft);
       border: 1px solid var(--border-soft);
       color: var(--dove-taupe-dark);
       padding: 2px 9px;
@@ -381,13 +507,45 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* 載入動畫與錯誤提示 */
+    /* 網頁直達按鈕區 */
+    .demo-links-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.8rem;
+      border-top: 1px dashed var(--border-soft);
+      font-size: 0.82rem;
+      color: var(--dove-taupe);
+      font-weight: 700;
+    }
+
+    .card-footer button, .card-footer a {
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      padding: 2px 4px;
+    }
+
+    .card-footer button:hover, .card-footer a:hover {
+      color: var(--coral-feet);
+    }
+
     .loading-box {
       grid-column: 1 / -1;
       text-align: center;
       padding: 3rem 1rem;
       color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.65);
+      background: var(--card-bg);
       border-radius: 20px;
       border: 1px dashed var(--border-soft);
     }
@@ -396,7 +554,7 @@
        可愛珠頸斑鳩 SVG 與互動動畫
        ========================================= */
     .dove-svg {
-      width: 170px;
+      width: 168px;
       height: auto;
       overflow: visible;
       filter: drop-shadow(0 8px 12px rgba(74, 58, 52, 0.14));
@@ -416,7 +574,7 @@
 
     @keyframes dovePeck {
       0%, 100% { transform: rotate(0deg) translateY(0); }
-      35% { transform: rotate(-18deg) translate( -4px, 8px); }
+      35% { transform: rotate(-18deg) translate(-4px, 8px); }
       65% { transform: rotate(4deg) translateY(-2px); }
     }
 
@@ -425,37 +583,48 @@
       96% { transform: scaleY(0.1); }
     }
 
-    .dove-body-group {
-      animation: doveIdle 3.2s ease-in-out infinite;
-      transform-origin: 110px 140px;
-    }
+    .dove-body-group { animation: doveIdle 3.2s ease-in-out infinite; transform-origin: 110px 140px; }
+    .dove-eye-group { animation: blinkEye 4.5s infinite; transform-origin: 68px 68px; }
+    .is-fluttering .dove-wing { animation: wingFlutter 0.45s ease-in-out 2; transform-origin: 115px 108px; }
+    .is-pecking .dove-body-group { animation: dovePeck 0.55s ease-in-out 2; }
 
-    .dove-eye-group {
-      animation: blinkEye 4.5s infinite;
-      transform-origin: 68px 68px;
-    }
-
-    .is-fluttering .dove-wing {
-      animation: wingFlutter 0.45s ease-in-out 2;
-      transform-origin: 115px 108px;
-    }
-
-    .is-pecking .dove-body-group {
-      animation: dovePeck 0.55s ease-in-out 2;
-    }
-
-    /* 右下角常駐小斑鳩按鈕 */
-    .floating-dove-btn {
+    /* 右下角浮動按鈕群 */
+    .floating-controls {
       position: fixed;
-      right: 24px;
-      bottom: 24px;
+      right: 22px;
+      bottom: 22px;
       z-index: 90;
-      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-top-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .back-top-btn.show { display: flex; }
+
+    .floating-dove-btn {
+      position: relative;
+      background: var(--card-bg);
       border: 2px solid var(--dove-mauve);
       border-radius: 50%;
       width: 72px;
       height: 72px;
-      box-shadow: 0 10px 25px rgba(43, 38, 39, 0.18);
+      box-shadow: 0 10px 25px rgba(43, 38, 39, 0.22);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -463,9 +632,7 @@
       transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    .floating-dove-btn:hover {
-      transform: scale(1.12) rotate(-6deg);
-    }
+    .floating-dove-btn:hover { transform: scale(1.12) rotate(-6deg); }
 
     .floating-dove-btn .mini-badge {
       position: absolute;
@@ -477,53 +644,46 @@
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 999px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
-    /* =========================================
-       彈出的「珠頸斑鳩互動小劇場」卡片
-       ========================================= */
+    /* 彈窗通用 */
     .dove-popup-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(43, 38, 39, 0.35);
-      backdrop-filter: blur(4px);
+      background: rgba(20, 16, 17, 0.52);
+      backdrop-filter: blur(5px);
       z-index: 200;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
+      padding: 1.25rem;
     }
 
-    .dove-popup-backdrop.open {
-      display: flex;
-    }
+    .dove-popup-backdrop.open { display: flex; }
 
     .dove-popup-card {
       background: var(--bg-cream);
       border: 2px solid var(--dove-mauve);
       border-radius: 30px;
-      max-width: 430px;
+      max-width: 440px;
       width: 100%;
-      padding: 2rem 1.8rem 1.8rem;
+      padding: 2.1rem 1.7rem 1.7rem;
       text-align: center;
       position: relative;
-      box-shadow: 0 24px 60px rgba(43, 38, 39, 0.25);
-      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+      animation: popIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
       overflow: hidden;
     }
 
     @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.7) translateY(40px); }
+      0% { opacity: 0; transform: scale(0.76) translateY(35px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     .dove-popup-card::before {
       content: "";
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       height: 14px;
       background-color: var(--collar-black);
       background-image: radial-gradient(var(--collar-dot) 2px, transparent 2.3px);
@@ -540,47 +700,42 @@
       border: none;
       background: var(--bg-soft);
       color: var(--text-main);
-      font-size: 1.1rem;
+      font-size: 1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .close-popup:hover {
-      background: var(--dove-mauve);
-      color: #fff;
-    }
+    .close-popup:hover { background: var(--coral-feet); color: #fff; }
 
     .speech-bubble {
-      background: #fff;
+      background: var(--card-bg);
       border: 1.5px solid var(--dove-mauve);
       border-radius: 18px;
       padding: 0.85rem 1.1rem;
-      margin: 0.6rem auto 1rem;
-      font-size: 0.95rem;
+      margin: 0.5rem auto 0.9rem;
+      font-size: 0.94rem;
       font-weight: 600;
-      color: var(--text-main);
       position: relative;
-      box-shadow: 0 4px 12px rgba(74, 58, 52, 0.06);
     }
 
     .speech-bubble::after {
       content: "";
       position: absolute;
-      bottom: -9px;
+      bottom: -8px;
       left: 50%;
       transform: translateX(-50%) rotate(45deg);
       width: 14px;
       height: 14px;
-      background: #fff;
+      background: var(--card-bg);
       border-right: 1.5px solid var(--dove-mauve);
       border-bottom: 1.5px solid var(--dove-mauve);
     }
 
     .popup-stage {
       position: relative;
-      height: 185px;
+      height: 175px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -589,20 +744,19 @@
 
     .popup-actions {
       display: flex;
-      gap: 0.75rem;
+      gap: 0.6rem;
       justify-content: center;
-      margin-top: 0.75rem;
+      margin-top: 0.7rem;
       flex-wrap: wrap;
     }
 
     .happiness-meter {
-      margin-top: 0.9rem;
-      font-size: 0.82rem;
+      margin-top: 0.85rem;
+      font-size: 0.8rem;
       color: var(--dove-taupe);
       font-weight: 600;
     }
 
-    /* 飄浮粒子（愛心、小米、羽毛） */
     .particle {
       position: absolute;
       pointer-events: none;
@@ -616,88 +770,102 @@
       100% { opacity: 0; transform: translateY(-75px) scale(1.25) rotate(25deg); }
     }
 
-    /* 資料夾詳情 Modal */
+    /* 資料夾詳情 Modal & 站內網頁預覽 Modal */
     .detail-modal-card {
-      background: #fff;
-      border-radius: 26px;
-      max-width: 680px;
+      background: var(--card-bg);
+      border-radius: 24px;
+      max-width: 720px;
       width: 100%;
-      max-height: 82vh;
+      max-height: 85vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(43, 38, 39, 0.25);
-      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .preview-modal-card {
+      background: var(--card-bg);
+      border-radius: 22px;
+      max-width: 1040px;
+      width: 100%;
+      height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+      animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .detail-header {
       background: var(--collar-black);
       color: var(--collar-dot);
-      padding: 1.25rem 1.6rem;
+      padding: 1rem 1.4rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 1rem;
     }
 
     .detail-body {
-      padding: 1.5rem 1.6rem;
+      padding: 1.4rem 1.6rem;
       overflow-y: auto;
-      font-size: 0.94rem;
+      font-size: 0.93rem;
+    }
+
+    .preview-iframe {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: #fff;
     }
 
     .file-list {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.2rem;
     }
 
     .file-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--bg-cream);
+      background: var(--bg-soft);
       border: 1px solid var(--border-soft);
       padding: 4px 10px;
       border-radius: 10px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-family: 'JetBrains Mono', monospace;
       color: var(--text-main);
       text-decoration: none;
     }
 
-    .file-chip:hover {
-      background: var(--bg-soft);
-      border-color: var(--coral-feet);
-    }
+    .file-chip:hover { border-color: var(--coral-feet); }
 
     .readme-box {
-      background: var(--bg-cream);
+      background: var(--bg-soft);
       border-radius: 16px;
-      padding: 1.2rem;
+      padding: 1.15rem;
       border: 1px solid var(--border-soft);
       white-space: pre-wrap;
-      font-family: 'Noto Sans TC', sans-serif;
       color: var(--text-main);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       line-height: 1.7;
+      overflow-x: auto;
     }
 
     footer {
       text-align: center;
       padding: 2rem 1rem;
       color: var(--dove-taupe);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
 
     @media (max-width: 768px) {
-      .hero {
-        grid-template-columns: 1fr;
-        padding: 1.8rem 1.4rem;
-      }
-      .hero-dove-stage {
-        order: -1;
-      }
+      .hero { grid-template-columns: 1fr; padding: 1.7rem 1.3rem; }
+      .hero-dove-stage { order: -1; }
+      .search-box { flex: 1 1 100%; }
     }
   </style>
 </head>
@@ -706,27 +874,35 @@
   <!-- 珠頸斑鳩珍珠領巾頂飾 -->
   <div class="collar-ribbon" aria-hidden="true"></div>
 
+  <!-- 頂部工具列 -->
+  <div class="topbar">
+    <div class="brand-mini">🕊️ Spotted Dove Showcase · <code>Dong-HuiYun/_se</code></div>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">
+      🌙 夜間棲息模式
+    </button>
+  </div>
+
   <main class="container">
     <!-- Hero 區 -->
     <section class="hero">
       <div>
         <div class="hero-badge">
           <span class="dot-pattern"><span></span><span></span><span></span></span>
-          <span>Spotted Dove · Portfolio</span>
+          <span>現代軟體工程 · 作品集導覽</span>
         </div>
-        <h1>你好，這裡是 <span class="highlight">Dong-HuiYun</span> 的軟體工程小窩</h1>
+        <h1>你好，這裡是 <span class="highlight">Dong-HuiYun</span> 的作品小窩</h1>
         <p id="repo-desc">
-          整理了我在 GitHub <code>_se</code> 專案中的程式作品、練習與實作紀錄。像珠頸斑鳩一樣安靜卻專注地築巢，把每一行程式碼好好收進這裡。
+          整理了現代軟體工程課程中的程式實作與網頁作品。有 <code>.html</code> 畫面的專案都可以直接點擊「進入網頁」或「站內預覽」喔！
         </p>
         <div class="hero-actions">
           <button class="btn btn-primary" onclick="openDovePopup()">
             🕊️ 彈出珠頸斑鳩
           </button>
+          <button class="btn btn-live" onclick="openRandomDemo()">
+            🎲 隨機逛一個網頁作品
+          </button>
           <a class="btn btn-collar" href="https://github.com/Dong-HuiYun/_se" target="_blank" rel="noopener">
-            GitHub 原始倉庫 ↗
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/Dong-HuiYun" target="_blank" rel="noopener">
-            個人主頁
+            GitHub 倉庫 ↗
           </a>
         </div>
       </div>
@@ -734,31 +910,34 @@
       <!-- Hero 斑鳩展示窗 -->
       <div class="hero-dove-stage" onclick="openDovePopup()" title="點我彈出互動珠頸斑鳩！">
         <div id="hero-dove-mount"></div>
-        <span class="hero-dove-tip">咕～點我互動！</span>
+        <span class="hero-dove-tip">咕～點我和斑鳩互動！</span>
       </div>
     </section>
 
-    <!-- 專案列表標題與即時數據 -->
+    <!-- 統計條 -->
     <div class="stats-bar">
-      <h2 class="section-title">
-        <span>🪶</span> _se 專案收錄清單
-      </h2>
+      <h2 class="section-title"><span>🪶</span> _se 專案收錄清單</h2>
       <div class="repo-meta-pills" id="repo-meta-pills">
         <span class="meta-pill">讀取倉庫資訊中...</span>
       </div>
     </div>
 
-    <!-- 篩選分類 -->
-    <div class="filter-tabs" id="filter-tabs">
-      <button class="tab-btn active" data-filter="all">全部項目</button>
-      <button class="tab-btn" data-filter="dir">📁 資料夾專案</button>
-      <button class="tab-btn" data-filter="file">📄 獨立檔案</button>
+    <!-- 篩選與搜尋 -->
+    <div class="controls-row">
+      <div class="filter-tabs" id="filter-tabs">
+        <button class="tab-btn active" data-filter="all">全部項目</button>
+        <button class="tab-btn" data-filter="live">🌐 有網頁畫面 (.html)</button>
+        <button class="tab-btn" data-filter="dir">📁 資料夾專案</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="搜尋專案名稱、技術或關鍵字..." oninput="applyFilters()" />
+      </div>
     </div>
 
     <!-- 專案卡片區 -->
     <section class="project-grid" id="project-grid">
       <div class="loading-box">
-        🕊️ 小斑鳩正在飛去 GitHub 叼回 <code>Dong-HuiYun/_se</code> 的檔案清單...
+        🕊️ 小斑鳩正在飛去 GitHub 掃描所有 <code>.html</code> 網頁與資料夾...
       </div>
     </section>
   </main>
@@ -767,81 +946,172 @@
     Designed with 珠頸斑鳩配色（奶霜白 · 胸羽粉灰 · 珍珠黑領 · 珊瑚爪） · Dong-HuiYun/_se
   </footer>
 
-  <!-- 右下角常駐小斑鳩 -->
-  <button class="floating-dove-btn" onclick="openDovePopup()" aria-label="召喚珠頸斑鳩">
-    <span class="mini-badge">咕！</span>
-    <div id="mini-dove-mount" style="width: 54px; height: 54px; display: flex; align-items: center;"></div>
-  </button>
+  <!-- 右下角浮動控制 -->
+  <div class="floating-controls">
+    <button class="back-top-btn" id="back-top-btn" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="回到頂部">⬆</button>
+    <button class="floating-dove-btn" onclick="openDovePopup()" aria-label="召喚珠頸斑鳩">
+      <span class="mini-badge">咕！</span>
+      <div id="mini-dove-mount" style="width: 54px; height: 54px; display: flex; align-items: center;"></div>
+    </button>
+  </div>
 
-  <!-- 彈出的「珠頸斑鳩互動小劇場」 -->
+  <!-- 彈出：珠頸斑鳩互動小劇場 -->
   <div class="dove-popup-backdrop" id="dove-popup" onclick="handleBackdropClick(event, 'dove-popup')">
     <div class="dove-popup-card">
       <button class="close-popup" onclick="closeModal('dove-popup')" aria-label="關閉">✕</button>
       <div class="speech-bubble" id="dove-speech">
-        咕～咕咕！歡迎來到 Dong-HuiYun 的作品集，要摸摸我或餵我吃小米嗎？
+        咕～咕咕！恭喜網站上線了！要餵我吃小米，還是讓我帶你隨機逛一個網頁作品？
       </div>
       <div class="popup-stage" id="popup-stage" onclick="petDove()">
         <div id="popup-dove-mount"></div>
       </div>
       <div class="popup-actions">
-        <button class="btn btn-primary" onclick="feedDove()">🌾 撒小米餵食</button>
-        <button class="btn btn-collar" onclick="petDove()">💕 摸摸羽毛</button>
-        <button class="btn btn-ghost" onclick="playCooSound()">🔊 聽牠咕咕叫</button>
+        <button class="btn btn-primary btn-sm" onclick="feedDove()">🌾 撒小米</button>
+        <button class="btn btn-collar btn-sm" onclick="petDove()">💕 摸羽毛</button>
+        <button class="btn btn-ghost btn-sm" onclick="playCooSound()">🔊 咕咕叫</button>
+        <button class="btn btn-live btn-sm" onclick="openRandomDemoFromPopup()">🎲 挑個網頁逛逛</button>
       </div>
       <div class="happiness-meter" id="happiness-meter">
-        今日親密度：🤎 0 顆小米 · 點擊小鳥也會有反應喔
+        今日親密度：🌾 0 顆小米 · 點擊小鳥也會有反應喔
       </div>
     </div>
   </div>
 
-  <!-- 資料夾內容詳情彈窗 -->
+  <!-- 彈出：資料夾與 README 詳情 -->
   <div class="dove-popup-backdrop" id="detail-modal" onclick="handleBackdropClick(event, 'detail-modal')">
     <div class="detail-modal-card">
       <div class="detail-header">
         <strong id="detail-title">📁 專案詳情</strong>
         <button class="close-popup" style="position: static;" onclick="closeModal('detail-modal')">✕</button>
       </div>
-      <div class="detail-body" id="detail-body">
-        讀取中...
+      <div class="detail-body" id="detail-body">讀取中...</div>
+    </div>
+  </div>
+
+  <!-- 彈出：站內網頁即時預覽 -->
+  <div class="dove-popup-backdrop" id="preview-modal" onclick="handleBackdropClick(event, 'preview-modal')">
+    <div class="preview-modal-card">
+      <div class="detail-header">
+        <strong id="preview-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🌐 網頁預覽</strong>
+        <div style="display:flex; gap:8px; align-items:center; flex-shrink:0;">
+          <a id="preview-external-link" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">在新分頁開啟 ↗</a>
+          <button class="close-popup" style="position: static;" onclick="closePreviewModal()">✕</button>
+        </div>
       </div>
+      <iframe id="preview-iframe" class="preview-iframe" title="專案網頁預覽"></iframe>
     </div>
   </div>
 
   <script>
-    // =========================================================
-    // 1. 客製化專案說明區（你隨時可以依照資料夾名稱補充中文介紹！）
-    // =========================================================
     const GITHUB_USER = "Dong-HuiYun";
     const GITHUB_REPO = "_se";
+    const DEFAULT_BRANCH = "main";
 
-    const CUSTOM_DESCRIPTIONS = {
-      // 範例：把資料夾名稱對應到你想展示的漂亮標題與說明
-      "week1": { title: "Week 1 · 網路工具實作", desc: "軟體工程第一週實作練習。", tags: ["CLI", "Network"] },
-      "week2": { title: "Week 2 · 校務系統專題", desc: "模擬校務系統功能的軟體工程實作。", tags: ["System", "Web"] },
-      "README.md": { title: "專案總覽說明文件", desc: "介紹這個軟體工程儲存庫的學習紀錄與目標。", tags: ["Docs"] }
+    // 不需要當作「專案卡片」顯示的系統檔案或設定檔
+    const IGNORED_NAMES = new Set([
+      ".wrangler", ".DS_Store", ".gitignore", ".nojekyll",
+      "LICENSE", "wrangler.jsonc", "index.html", "images"
+    ]);
+
+    // 依據你的 README 幫各個資料夾補上中文標題與介紹（沒有列到的資料夾也會自動顯示！）
+    const CUSTOM_PROJECTS = {
+      "kinmen-birds": {
+        title: "金門鳥類主題專案 · Kinmen Birds",
+        desc: "探索金門在地鳥類生態的專題實作（也是珠頸斑鳩配色的靈感來源！🕊️）。",
+        tags: ["Kinmen", "Web", "Project"]
+      },
+      "talk-to-db": {
+        title: "自然語言資料庫問答 · Talk to DB",
+        desc: "讓使用者用中文或英文直接提問，自動完成端到端資料查詢與分析。",
+        tags: ["AI Agent", "Database", "NLP"]
+      },
+      "Week13": { title: "Week 13 · 課程實作", desc: "第十三週現代軟體工程專案實作。", tags: ["Week 13"] },
+      "Week12": { title: "Week 12 · 課程實作", desc: "第十二週現代軟體工程專案實作。", tags: ["Week 12"] },
+      "Week10": { title: "Week 10 · 課程實作", desc: "第十週現代軟體工程專案實作。", tags: ["Week 10"] },
+      "Week9": {
+        title: "Week 9 · Cloudflare Workers 架站",
+        desc: "將網站應用部署至 Cloudflare Workers 與自訂網域的實戰練習。",
+        tags: ["Cloudflare", "Workers"],
+        externalDemo: { label: "☁️ 開啟 Cloudflare 網站", url: "https://se.donghuiyun446.workers.dev/" }
+      },
+      "Week8": {
+        title: "Week 8 · 商業數據問答代理",
+        desc: "自然語言數據分析代理，支援本地部署模型以確保商業資料安全。",
+        tags: ["AI Studio", "Data Agent"]
+      },
+      "Week7": {
+        title: "Week 7 · 網站三大測試實戰",
+        desc: "針對校務系統與臺北旅館預訂網頁進行單元測試、系統測試與 Playwright E2E 測試。",
+        tags: ["Playwright", "Testing", "E2E"]
+      },
+      "Week6": {
+        title: "Week 6 · Docker 與微服務系統",
+        desc: "使用 Dockerfile 與 docker-compose.yml 建置容器化自動化部署與 Web 展示。",
+        tags: ["Docker", "Microservice", "Linux"]
+      },
+      "Docker": {
+        title: "Docker 容器化練習",
+        desc: "Docker 映像檔、腳本自動化部署與環境建置紀錄。",
+        tags: ["Docker", "DevOps"]
+      },
+      "習題4": {
+        title: "習題 4 · Git Flow 與 GitHub Flow",
+        desc: "熟悉分支管理、合併、Fork 與 Pull Request 協作流程。",
+        tags: ["Git", "Workflow"]
+      },
+      "習題3": {
+        title: "習題 3 · 本地端 PDF 操作工具",
+        desc: "免上傳雲端、保護隱私的 PDF 合併與刪除頁數實用工具。",
+        tags: ["PDF Tool", "Privacy"]
+      },
+      "習題2": {
+        title: "習題 2 · 金門大學校務系統模擬",
+        desc: "包含選課、停修、請假、成績查詢與密碼安全機制的模擬校務系統。",
+        tags: ["Web App", "Security"]
+      },
+      "習題1": {
+        title: "習題 1 · Python 版 curl 工具",
+        desc: "僅使用 Python 標準函式庫實作的 HTTP 請求與計時測試工具。",
+        tags: ["Python", "HTTP", "CLI"]
+      }
     };
 
     // =========================================================
-    // 2. 原創可愛珠頸斑鳩 SVG 生成器（含黑底白點珍珠領巾！）
+    // 主題切換（日間羽色 / 夜間棲息）
+    // =========================================================
+    function initTheme() {
+      const saved = localStorage.getItem("dove_theme") || "light";
+      applyTheme(saved);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const btn = document.getElementById("theme-toggle");
+      if (btn) btn.textContent = theme === "dark" ? "☀️ 日間羽色模式" : "🌙 夜間棲息模式";
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      localStorage.setItem("dove_theme", next);
+      applyTheme(next);
+    }
+    initTheme();
+
+    // =========================================================
+    // 原創可愛珠頸斑鳩 SVG
     // =========================================================
     function createSpottedDoveSVG(scale = 1) {
       return `
         <svg class="dove-svg" style="transform: scale(${scale});" viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg">
-          <!-- 地面陰影 -->
           <ellipse cx="115" cy="172" rx="46" ry="8" fill="rgba(142, 127, 119, 0.22)" />
-
-          <!-- 珊瑚粉紅小腳爪 -->
           <g stroke="#D96B70" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
             <path d="M102 152 L100 168 M100 168 L91 171 M100 168 L102 173 M100 168 L109 170" />
             <path d="M124 152 L124 168 M124 168 L116 170 M124 168 L125 173 M124 168 L133 171" />
           </g>
-
           <g class="dove-body-group">
-            <!-- 尾羽 -->
             <path d="M150 132 L202 148 Q208 152 200 158 L145 148 Z" fill="#7A6C65" />
             <path d="M188 144 L202 148 Q207 152 200 157 L186 154 Z" fill="#FAF6F2" opacity="0.85" />
-
-            <!-- 圓滾滾身體（灰粉褐漸層） -->
             <defs>
               <linearGradient id="doveBreast" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#DFC7C0" />
@@ -853,60 +1123,23 @@
                 <stop offset="100%" stop-color="#766760" />
               </linearGradient>
             </defs>
-
-            <!-- 頭部 + 身體輪廓 -->
-            <path d="M78 44
-                     C96 44, 108 58, 114 78
-                     C138 86, 168 104, 168 130
-                     C168 152, 138 160, 108 160
-                     C74 160, 56 140, 58 112
-                     C59 95, 52 84, 52 70
-                     C52 54, 64 44, 78 44 Z"
-                  fill="url(#doveBreast)" />
-
-            <!-- 腹部淺奶油色反光 -->
+            <path d="M78 44 C96 44, 108 58, 114 78 C138 86, 168 104, 168 130 C168 152, 138 160, 108 160 C74 160, 56 140, 58 112 C59 95, 52 84, 52 70 C52 54, 64 44, 78 44 Z" fill="url(#doveBreast)" />
             <ellipse cx="86" cy="130" rx="22" ry="20" fill="#F6ECE7" opacity="0.55" />
-
-            <!-- ★ 珠頸斑鳩最經典的「黑底白點珍珠項鍊領巾」★ -->
-            <path d="M91 71
-                     Q108 75, 117 92
-                     Q103 102, 87 95
-                     Q84 82, 91 71 Z"
-                  fill="#2B2627" />
-            <!-- 珍珠白圓點點 -->
+            <path d="M91 71 Q108 75, 117 92 Q103 102, 87 95 Q84 82, 91 71 Z" fill="#2B2627" />
             <g fill="#FAF6F2">
-              <circle cx="94" cy="77" r="2.1" />
-              <circle cx="101" cy="79" r="2.2" />
-              <circle cx="107" cy="83" r="1.9" />
-              <circle cx="91" cy="84" r="2.0" />
-              <circle cx="98" cy="86" r="2.3" />
-              <circle cx="105" cy="89" r="2.1" />
-              <circle cx="111" cy="92" r="1.8" />
-              <circle cx="93" cy="92" r="2.0" />
-              <circle cx="100" cy="94" r="2.1" />
+              <circle cx="94" cy="77" r="2.1" /><circle cx="101" cy="79" r="2.2" /><circle cx="107" cy="83" r="1.9" />
+              <circle cx="91" cy="84" r="2.0" /><circle cx="98" cy="86" r="2.3" /><circle cx="105" cy="89" r="2.1" />
+              <circle cx="111" cy="92" r="1.8" /><circle cx="93" cy="92" r="2.0" /><circle cx="100" cy="94" r="2.1" />
             </g>
-
-            <!-- 翅膀（可拍動） -->
             <g class="dove-wing">
-              <path d="M100 102
-                       C128 96, 165 110, 166 132
-                       C166 144, 134 150, 104 142
-                       C92 138, 88 108, 100 102 Z"
-                    fill="url(#doveWingGrad)" />
-              <!-- 羽毛小鱗紋 -->
+              <path d="M100 102 C128 96, 165 110, 166 132 C166 144, 134 150, 104 142 C92 138, 88 108, 100 102 Z" fill="url(#doveWingGrad)" />
               <path d="M114 114 Q126 118, 132 113" stroke="#C7B6AE" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65" />
               <path d="M124 126 Q138 130, 145 124" stroke="#C7B6AE" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65" />
               <path d="M108 130 Q120 134, 126 129" stroke="#C7B6AE" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65" />
             </g>
-
-            <!-- 可愛腮紅 -->
             <ellipse cx="74" cy="79" rx="6" ry="3.5" fill="#E68B90" opacity="0.55" />
-
-            <!-- 小喙（嘴巴） -->
             <path d="M54 69 L37 74 L55 78 Z" fill="#3D3637" />
             <ellipse cx="52" cy="71" rx="2.5" ry="1.4" fill="#A99B95" />
-
-            <!-- 大眼睛（含琥珀眼圈與高光） -->
             <g class="dove-eye-group">
               <circle cx="68" cy="68" r="6.8" fill="#E3978F" opacity="0.5" />
               <circle cx="68" cy="68" r="4.8" fill="#231F20" />
@@ -920,23 +1153,22 @@
 
     document.getElementById("hero-dove-mount").innerHTML = createSpottedDoveSVG(1);
     document.getElementById("mini-dove-mount").innerHTML = createSpottedDoveSVG(0.32);
-    document.getElementById("popup-dove-mount").innerHTML = createSpottedDoveSVG(1.1);
+    document.getElementById("popup-dove-mount").innerHTML = createSpottedDoveSVG(1.08);
 
     // =========================================================
-    // 3. 互動斑鳩劇場邏輯（彈出、撒小米、摸羽毛、溫柔鳥鳴）
+    // 斑鳩互動劇場
     // =========================================================
     let feedCount = 0;
     const doveDialogues = [
-      "咕～咕咕！你發現我脖子上的珍珠項鍊了嗎？⚫⚪",
-      "今天也有乖乖寫程式嗎？休息一下看看我吧咕！",
-      "點點下方的資料夾，我可以幫你把 README 叼過來喔 📁",
-      "斑鳩走路都會點頭，這樣看起來比較有節奏感咕～",
-      "給一點小米 🌾，我就幫你祈禱這次測試全部 Pass！"
+      "咕～咕咕！點卡片上的綠色按鈕就能直接打開該專案的網頁喔！",
+      "今天也有乖乖寫程式嗎？試試右上角的夜間棲息模式吧咕 🌙",
+      "我脖子上的珍珠項鍊是不是很像網頁上面的飾帶呢？⚫⚪",
+      "點「挑個網頁逛逛」，我可以隨機幫你開一個 .html 作品！",
+      "給一點小米 🌾，我就祝你寫出來的網站永遠不會 404！"
     ];
 
     function openDovePopup() {
-      const modal = document.getElementById("dove-popup");
-      modal.classList.add("open");
+      document.getElementById("dove-popup").classList.add("open");
       triggerFlutter();
       spawnParticles("🪶", 4);
     }
@@ -945,8 +1177,16 @@
       document.getElementById(id).classList.remove("open");
     }
 
+    function closePreviewModal() {
+      document.getElementById("preview-iframe").src = "about:blank";
+      closeModal("preview-modal");
+    }
+
     function handleBackdropClick(e, id) {
-      if (e.target.id === id) closeModal(id);
+      if (e.target.id === id) {
+        if (id === "preview-modal") closePreviewModal();
+        else closeModal(id);
+      }
     }
 
     function triggerFlutter() {
@@ -958,8 +1198,8 @@
 
     function petDove() {
       triggerFlutter();
-      const randomLine = doveDialogues[Math.floor(Math.random() * doveDialogues.length)];
-      document.getElementById("dove-speech").textContent = randomLine;
+      document.getElementById("dove-speech").textContent =
+        doveDialogues[Math.floor(Math.random() * doveDialogues.length)];
       spawnParticles("💗", 5);
     }
 
@@ -988,7 +1228,7 @@
         const el = document.createElement("span");
         el.className = "particle";
         el.textContent = symbol;
-        el.style.left = `${30 + Math.random() * 40}%`;
+        el.style.left = `${28 + Math.random() * 44}%`;
         el.style.top = `${35 + Math.random() * 30}%`;
         el.style.animationDelay = `${i * 0.08}s`;
         stage.appendChild(el);
@@ -996,7 +1236,6 @@
       }
     }
 
-    // 用 Web Audio API 合成溫柔的斑鳩「咕～咕咕！」叫聲（免外部音檔）
     function playCooSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1012,25 +1251,22 @@
           osc.type = "sine";
           osc.frequency.setValueAtTime(n.freqStart, ctx.currentTime + n.start);
           osc.frequency.exponentialRampToValueAtTime(n.freqEnd, ctx.currentTime + n.start + n.dur);
-
           gain.gain.setValueAtTime(0.001, ctx.currentTime + n.start);
-          gain.gain.linearRampToValueAtTime(0.12, ctx.currentTime + n.start + 0.05);
+          gain.gain.linearRampToValueAtTime(0.11, ctx.currentTime + n.start + 0.05);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.start + n.dur);
-
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(ctx.currentTime + n.start);
           osc.stop(ctx.currentTime + n.start + n.dur + 0.02);
         });
-      } catch (err) {
-        // 忽略不支援音訊的環境
-      }
+      } catch (err) {}
     }
 
     // =========================================================
-    // 4. 自動讀取 GitHub Repo (Dong-HuiYun/_se) 內容
+    // 掃描倉庫與所有 .html 網頁路徑
     // =========================================================
-    let allItems = [];
+    let projectsData = [];
+    let currentFilter = "all";
 
     function escapeHTML(str) {
       return String(str).replace(/[&<>"']/g, s => ({
@@ -1038,15 +1274,24 @@
       }[s]));
     }
 
+    // 產生對應到 GitHub Pages 的正確 URL（支援中文資料夾與本機測試）
+    function buildPagesUrl(repoPath) {
+      const encoded = repoPath.split("/").map(encodeURIComponent).join("/");
+      if (location.hostname.endsWith("github.io")) {
+        return `https://dong-huiyun.github.io/_se/${encoded}`;
+      }
+      return `./${encoded}`;
+    }
+
     async function fetchWithCache(url) {
-      const cacheKey = "gh_cache_" + url;
+      const cacheKey = "gh_v2_" + url;
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Date.now() - parsed.time < 5 * 60 * 1000) return parsed.data;
       }
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`GitHub API 回應狀態 ${res.status}`);
+      if (!res.ok) throw new Error(`API 狀態 ${res.status}`);
       const data = await res.json();
       sessionStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), data }));
       return data;
@@ -1057,101 +1302,254 @@
       const metaPills = document.getElementById("repo-meta-pills");
 
       try {
-        const [repoInfo, contents] = await Promise.all([
+        const [repoInfo, treeData] = await Promise.all([
           fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`),
-          fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/`)
+          fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${DEFAULT_BRANCH}?recursive=1`)
         ]);
 
-        if (repoInfo.description) {
-          document.getElementById("repo-desc").textContent = repoInfo.description;
-        }
+        const allNodes = treeData.tree || [];
 
+        // 找出所有頂層項目
+        const topItems = allNodes.filter(node =>
+          !node.path.includes("/") && !IGNORED_NAMES.has(node.path)
+        );
+
+        // 找出倉庫裡全部有效的 .html 檔（排除 node_modules 與 .wrangler）
+        const allHtmlBlobs = allNodes.filter(node =>
+          node.type === "blob" &&
+          node.path.toLowerCase().endsWith(".html") &&
+          !node.path.includes("node_modules/") &&
+          !node.path.includes(".wrangler/")
+        );
+
+        projectsData = topItems.map(item => {
+          const isDir = item.type === "tree";
+          const custom = CUSTOM_PROJECTS[item.path] || {};
+
+          // 找出屬於這個專案的所有 .html 網頁
+          let htmlFiles = [];
+          if (isDir) {
+            htmlFiles = allHtmlBlobs
+              .filter(b => b.path.startsWith(item.path + "/"))
+              .map(b => {
+                const subPath = b.path.slice(item.path.length + 1);
+                return {
+                  path: b.path,
+                  label: subPath.toLowerCase() === "index.html" ? "開啟網頁" : subPath,
+                  url: buildPagesUrl(b.path)
+                };
+              })
+              // index.html 與淺層檔案排最前面
+              .sort((a, b) => {
+                const aIsIdx = a.path.toLowerCase().endsWith("/index.html");
+                const bIsIdx = b.path.toLowerCase().endsWith("/index.html");
+                if (aIsIdx !== bIsIdx) return aIsIdx ? -1 : 1;
+                return a.path.split("/").length - b.path.split("/").length;
+              });
+          } else if (item.path.toLowerCase().endsWith(".html")) {
+            htmlFiles = [{
+              path: item.path,
+              label: "開啟網頁",
+              url: buildPagesUrl(item.path)
+            }];
+          }
+
+          const hasLiveDemo = htmlFiles.length > 0 || Boolean(custom.externalDemo);
+
+          return {
+            name: item.path,
+            isDir,
+            title: custom.title || item.path,
+            desc: custom.desc || (isDir
+              ? `點擊下方展開查看「${item.path}」內的程式碼與 README 說明。`
+              : `倉庫根目錄檔案「${item.path}」。`),
+            tags: custom.tags || (isDir ? ["Folder"] : [item.path.split(".").pop().toUpperCase()]),
+            htmlFiles,
+            externalDemo: custom.externalDemo || null,
+            hasLiveDemo,
+            githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/${isDir ? "tree" : "blob"}/${DEFAULT_BRANCH}/${encodeURIComponent(item.path)}`
+          };
+        });
+
+        // 排序：有網頁畫面的放前面 > 資料夾 > 一般檔案
+        projectsData.sort((a, b) => {
+          if (a.hasLiveDemo !== b.hasLiveDemo) return a.hasLiveDemo ? -1 : 1;
+          if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+          return a.name.localeCompare(b.name, "zh-Hant");
+        });
+
+        const liveCount = projectsData.filter(p => p.hasLiveDemo).length;
+        const htmlTotalCount = allHtmlBlobs.filter(b => b.path !== "index.html").length;
         const updatedDate = new Date(repoInfo.updated_at).toLocaleDateString("zh-TW");
+
         metaPills.innerHTML = `
-          <span class="meta-pill">⭐ ${repoInfo.stargazers_count} Stars</span>
+          <span class="meta-pill">📁 ${projectsData.length} 個收錄項目</span>
+          <span class="meta-pill">🌐 ${htmlTotalCount} 個可開啟 .html</span>
           <span class="meta-pill">💻 ${escapeHTML(repoInfo.language || "Mixed")}</span>
-          <span class="meta-pill">🕒 更新於 ${updatedDate}</span>
+          <span class="meta-pill">🕒 ${updatedDate}</span>
         `;
 
-        // 資料夾排在前面，並隱藏 .gitignore 等系統設定檔
-        allItems = contents
-          .filter(item => !item.name.startsWith("."))
-          .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === "dir" ? -1 : 1));
-
-        renderProjects("all");
+        applyFilters();
       } catch (err) {
-        metaPills.innerHTML = `<span class="meta-pill">⚠️ 離線或 API 限流模式</span>`;
+        metaPills.innerHTML = `<span class="meta-pill">⚠️ API 暫時無法連線</span>`;
         grid.innerHTML = `
           <div class="loading-box">
-            小斑鳩暫時連不上 GitHub API（可能是短時間請求次數過多），<br/>
-            你可以直接前往 <a href="https://github.com/${GITHUB_USER}/${GITHUB_REPO}" target="_blank" style="color: var(--coral-feet); font-weight: 700;">Dong-HuiYun/_se</a> 查看完整作品！
+            小斑鳩暫時連不上 GitHub API（可能是短時間重整次數過多），<br/>
+            歡迎直接前往 <a href="https://github.com/${GITHUB_USER}/${GITHUB_REPO}" target="_blank" style="color: var(--coral-feet); font-weight: 700;">Dong-HuiYun/_se</a> 查看完整專案！
           </div>
         `;
       }
     }
 
-    function renderProjects(filter) {
-      const grid = document.getElementById("project-grid");
-      const filtered = allItems.filter(item => filter === "all" || item.type === filter);
+    function applyFilters() {
+      const keyword = document.getElementById("search-input").value.trim().toLowerCase();
+      const filtered = projectsData.filter(p => {
+        if (currentFilter === "live" && !p.hasLiveDemo) return false;
+        if (currentFilter === "dir" && !p.isDir) return false;
+        if (!keyword) return true;
+        const haystack = `${p.name} ${p.title} ${p.desc} ${p.tags.join(" ")}`.toLowerCase();
+        return haystack.includes(keyword);
+      });
+      renderProjects(filtered);
+    }
 
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="loading-box">這個分類目前還沒有項目喔 🕊️</div>`;
+    function renderProjects(list) {
+      const grid = document.getElementById("project-grid");
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="loading-box">找不到符合條件的專案喔 🕊️ 換個關鍵字試試看！</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(item => {
-        const custom = CUSTOM_DESCRIPTIONS[item.name];
-        const isDir = item.type === "dir";
-        const title = custom?.title || item.name;
-        const desc = custom?.desc || (isDir
-          ? `點擊卡片展開「${item.name}」資料夾內的程式碼與 README 說明。`
-          : `點擊查看「${item.name}」檔案內容與 GitHub 連結。`);
-        const tags = custom?.tags || (isDir ? ["Folder", "Project"] : [item.name.split(".").pop().toUpperCase()]);
+      grid.innerHTML = list.map(proj => {
+        const idx = projectsData.indexOf(proj);
+
+        // 組合「進入網頁」與「站內預覽」按鈕
+        let demoHtml = "";
+        if (proj.htmlFiles.length > 0 || proj.externalDemo) {
+          const fileBtns = proj.htmlFiles.slice(0, 3).map((hf, hfIdx) => `
+            <a class="btn btn-live btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
+              🌐 ${escapeHTML(hf.label)} ↗
+            </a>
+            ${hfIdx === 0 ? `
+              <button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}" title="不用離開首頁直接預覽畫面">
+                👁️ 站內預覽
+              </button>
+            ` : ""}
+          `).join("");
+
+          const moreNote = proj.htmlFiles.length > 3
+            ? `<button class="btn btn-ghost btn-sm" data-action="detail" data-idx="${idx}">+${proj.htmlFiles.length - 3} 個網頁…</button>`
+            : "";
+
+          const extBtn = proj.externalDemo
+            ? `<a class="btn btn-live btn-sm" href="${escapeHTML(proj.externalDemo.url)}" target="_blank" rel="noopener">${escapeHTML(proj.externalDemo.label)} ↗</a>`
+            : "";
+
+          demoHtml = `<div class="demo-links-box">${fileBtns}${moreNote}${extBtn}</div>`;
+        }
 
         return `
-          <article class="project-card" onclick="openItemDetail('${escapeHTML(item.name)}', '${item.type}', '${escapeHTML(item.html_url)}')">
+          <article class="project-card ${proj.hasLiveDemo ? "has-demo" : ""}">
             <div>
               <div class="card-top">
-                <div class="folder-icon">${isDir ? "📁" : "📄"}</div>
-                <span class="card-type-badge">${isDir ? "DIRECTORY" : "FILE"}</span>
+                <div class="folder-icon">${proj.isDir ? "📁" : "📄"}</div>
+                <div class="badge-group">
+                  ${proj.hasLiveDemo ? `<span class="card-type-badge live-badge"><span class="live-dot"></span>LIVE DEMO</span>` : ""}
+                  <span class="card-type-badge">${proj.isDir ? "FOLDER" : "FILE"}</span>
+                </div>
               </div>
-              <h3>${escapeHTML(title)}</h3>
-              <p>${escapeHTML(desc)}</p>
+              <h3>${escapeHTML(proj.title)}</h3>
+              <p>${escapeHTML(proj.desc)}</p>
               <div class="tag-row">
-                ${tags.map(t => `<span class="tech-tag">${escapeHTML(t)}</span>`).join("")}
+                ${proj.tags.map(t => `<span class="tech-tag">${escapeHTML(t)}</span>`).join("")}
               </div>
+              ${demoHtml}
             </div>
             <div class="card-footer">
-              <span>${isDir ? "預覽內部檔案" : "查看檔案"}</span>
-              <span>🕊️ 點擊展開 →</span>
+              <button data-action="detail" data-idx="${idx}">
+                ${proj.isDir ? "📖 查看說明與檔案" : "📄 查看原始碼"}
+              </button>
+              <a href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
           </article>
         `;
       }).join("");
     }
 
-    async function openItemDetail(name, type, htmlUrl) {
+    // 卡片事件委派（安全處理中文路徑與引號）
+    document.getElementById("project-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const proj = projectsData[idx];
+      if (!proj) return;
+
+      if (btn.dataset.action === "preview") {
+        const hf = proj.htmlFiles[Number(btn.dataset.hf) || 0];
+        if (hf) openLivePreview(proj.title, hf.url);
+      } else if (btn.dataset.action === "detail") {
+        openProjectDetail(proj);
+      }
+    });
+
+    function openLivePreview(title, url) {
+      document.getElementById("preview-title").textContent = `🌐 站內預覽 · ${title}`;
+      document.getElementById("preview-external-link").href = url;
+      document.getElementById("preview-iframe").src = url;
+      document.getElementById("preview-modal").classList.add("open");
+    }
+
+    function openRandomDemo() {
+      const demos = projectsData.flatMap(p =>
+        p.htmlFiles.map(hf => ({ title: p.title, url: hf.url }))
+      );
+      if (demos.length === 0) {
+        alert("目前還沒掃描到可用的 .html 網頁檔案，請稍候再試 🕊️");
+        return;
+      }
+      const picked = demos[Math.floor(Math.random() * demos.length)];
+      openLivePreview(picked.title, picked.url);
+    }
+
+    function openRandomDemoFromPopup() {
+      closeModal("dove-popup");
+      openRandomDemo();
+    }
+
+    async function openProjectDetail(proj) {
       const modal = document.getElementById("detail-modal");
       const titleEl = document.getElementById("detail-title");
       const bodyEl = document.getElementById("detail-body");
 
-      titleEl.textContent = `${type === "dir" ? "📁" : "📄"} ${name}`;
-      bodyEl.innerHTML = `<p style="color: var(--text-muted);">🕊️ 小斑鳩正在讀取 <code>${escapeHTML(name)}</code> 的內容...</p>`;
+      titleEl.textContent = `${proj.isDir ? "📁" : "📄"} ${proj.title}`;
+      bodyEl.innerHTML = `<p style="color: var(--text-muted);">🕊️ 小斑鳩正在讀取 <code>${escapeHTML(proj.name)}</code> 的內容...</p>`;
       modal.classList.add("open");
 
       try {
-        if (type === "dir") {
-          const files = await fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(name)}`);
+        if (proj.isDir) {
+          const files = await fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
           const readmeFile = files.find(f => f.name.toLowerCase() === "readme.md");
 
-          let readmeText = "（這個資料夾內尚未建立 README.md，歡迎點擊下方按鈕到 GitHub 查看原始碼）";
+          let readmeText = "（這個資料夾內尚未建立 README.md，歡迎點擊下方按鈕前往 GitHub 查看程式碼）";
           if (readmeFile && readmeFile.download_url) {
             const res = await fetch(readmeFile.download_url);
             if (res.ok) readmeText = await res.text();
           }
 
+          const htmlSection = proj.htmlFiles.length > 0 ? `
+            <p style="font-weight:700; margin-bottom:0.55rem;">🌐 可直接開啟的網頁畫面：</p>
+            <div class="demo-links-box" style="margin-bottom:1.1rem;">
+              ${proj.htmlFiles.map(hf => `
+                <a class="btn btn-live btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
+                  🌐 ${escapeHTML(hf.path.replace(proj.name + "/", ""))} ↗
+                </a>
+              `).join("")}
+            </div>
+          ` : "";
+
           bodyEl.innerHTML = `
-            <p style="font-weight:700; margin-bottom:0.6rem;">包含檔案（共 ${files.length} 項）：</p>
+            ${htmlSection}
+            <p style="font-weight:700; margin-bottom:0.55rem;">📂 目錄檔案（共 ${files.length} 項）：</p>
             <div class="file-list">
               ${files.map(f => `
                 <a class="file-chip" href="${escapeHTML(f.html_url)}" target="_blank" rel="noopener">
@@ -1159,53 +1557,54 @@
                 </a>
               `).join("")}
             </div>
-            <p style="font-weight:700; margin-bottom:0.6rem;">README 內容預覽：</p>
+            <p style="font-weight:700; margin-bottom:0.55rem;">📖 README 說明：</p>
             <div class="readme-box">${escapeHTML(readmeText)}</div>
-            <div style="margin-top: 1.2rem; text-align: right;">
-              <a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">前往 GitHub 資料夾 ↗</a>
+            <div style="margin-top: 1.1rem; text-align: right;">
+              <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">在 GitHub 打開 ↗</a>
             </div>
           `;
         } else {
-          const fileInfo = allItems.find(i => i.name === name);
+          const fileMeta = await fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
           let preview = "無法預覽此檔案類型，請點擊下方按鈕前往 GitHub 查看。";
-          if (fileInfo?.download_url && fileInfo.size < 100000) {
-            const res = await fetch(fileInfo.download_url);
+          if (fileMeta?.download_url && fileMeta.size < 120000) {
+            const res = await fetch(fileMeta.download_url);
             if (res.ok) preview = await res.text();
           }
           bodyEl.innerHTML = `
-            <div class="readme-box" style="font-family: 'JetBrains Mono', monospace; font-size: 0.84rem;">${escapeHTML(preview)}</div>
-            <div style="margin-top: 1.2rem; text-align: right;">
-              <a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">前往 GitHub 查看 ↗</a>
+            <div class="readme-box" style="font-family: 'JetBrains Mono', monospace; font-size: 0.83rem;">${escapeHTML(preview)}</div>
+            <div style="margin-top: 1.1rem; text-align: right;">
+              <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">前往 GitHub 查看 ↗</a>
             </div>
           `;
         }
       } catch (err) {
         bodyEl.innerHTML = `
-          <p>讀取資料時發生錯誤，請直接點擊下方連結前往 GitHub 查看：</p>
+          <p>讀取詳細資料失敗，請直接點擊下方連結前往 GitHub 查看：</p>
           <div style="margin-top: 1rem;">
-            <a class="btn btn-primary" href="${htmlUrl}" target="_blank" rel="noopener">開啟 GitHub ↗</a>
+            <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">開啟 GitHub ↗</a>
           </div>
         `;
       }
     }
 
-    // 篩選按鈕事件
+    // 篩選按鈕切換
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        renderProjects(btn.dataset.filter);
+        currentFilter = btn.dataset.filter;
+        applyFilters();
       });
     });
 
-    // 初始化讀取與首次進入的小驚喜
+    // 回到頂部按鈕顯示監聽
+    window.addEventListener("scroll", () => {
+      const topBtn = document.getElementById("back-top-btn");
+      if (window.scrollY > 300) topBtn.classList.add("show");
+      else topBtn.classList.remove("show");
+    });
+
     loadRepoShowcase();
-    setTimeout(() => {
-      // 首次載入 1 秒後讓右下角小斑鳩微微跳動提醒
-      const btn = document.querySelector(".floating-dove-btn");
-      if (btn) btn.style.transform = "scale(1.15) translateY(-6px)";
-      setTimeout(() => { if (btn) btn.style.transform = ""; }, 450);
-    }, 1000);
   </script>
 </body>
 </html>
