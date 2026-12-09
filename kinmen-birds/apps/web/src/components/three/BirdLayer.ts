@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MercatorCoordinate } from "maplibre-gl";
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from "maplibre-gl";
-import type { BirdDto, SightingDto } from "@kinmen/shared";
+import type { BirdDto, SightingDto, TimeOfDay } from "@kinmen/shared";
 import { animateBird, buildBirdModel, disposeModel, type BirdAction } from "./birdModel";
 import { placeSightings } from "../../lib/placement";
 
@@ -23,6 +23,8 @@ export class BirdLayer implements CustomLayerInterface {
   private renderer?: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.Camera();
+  private ambient = new THREE.AmbientLight(0xffffff, 1.2);
+  private sun = new THREE.DirectionalLight(0xffffff, 1.6);
   private models = new Map<number, THREE.Group>();
   private actions = new Map<number, { type: BirdAction; start: number }>();
   private sightings: SightingDto[] = [];
@@ -31,10 +33,9 @@ export class BirdLayer implements CustomLayerInterface {
   private unit = this.origin.meterInMercatorCoordinateUnits();
 
   constructor() {
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(-1, -1.5, 2.5);
-    this.scene.add(sun);
+    this.scene.add(this.ambient);
+    this.sun.position.set(-1, -1.5, 2.5);
+    this.scene.add(this.sun);
   }
 
   setData(birds: BirdDto[], sightings: SightingDto[]) {
@@ -58,6 +59,31 @@ export class BirdLayer implements CustomLayerInterface {
   setSelected(id: number | null) {
     this.selectedId = id;
     if (id !== null) this.triggerAction(id, "fly");
+    this.map?.triggerRepaint();
+  }
+
+  setTimeOfDay(tod: TimeOfDay) {
+    if (tod === "dawn") {
+      this.ambient.color.setHex(0xdbeafe);
+      this.ambient.intensity = 1.05;
+      this.sun.color.setHex(0xfdba74);
+      this.sun.intensity = 1.65;
+    } else if (tod === "dusk") {
+      this.ambient.color.setHex(0xe9d5ff);
+      this.ambient.intensity = 0.95;
+      this.sun.color.setHex(0xf97316);
+      this.sun.intensity = 1.9;
+    } else if (tod === "night") {
+      this.ambient.color.setHex(0x93c5fd);
+      this.ambient.intensity = 0.75;
+      this.sun.color.setHex(0xbfdbfe);
+      this.sun.intensity = 1.1;
+    } else {
+      this.ambient.color.setHex(0xffffff);
+      this.ambient.intensity = 1.2;
+      this.sun.color.setHex(0xffffff);
+      this.sun.intensity = 1.6;
+    }
     this.map?.triggerRepaint();
   }
 

@@ -1,8 +1,16 @@
 import { Hono } from "hono";
 import { desc, eq } from "drizzle-orm";
-import { reportStatusSchema, reviewInputSchema, type AdminReportDto, type ReportDto } from "@kinmen/shared";
 import { getDb } from "../db/client";
-import { birds, userReports } from "../db/schema";
+import {
+  ecoReviewInputSchema,
+  ecoStatusSchema,
+  reportStatusSchema,
+  reviewInputSchema,
+  type AdminReportDto,
+  type EcoAlertDto,
+  type ReportDto,
+} from "@kinmen/shared";
+import { birds, ecoAlerts, liveMessages, userReports } from "../db/schema";
 import { requireAdmin } from "../middleware/admin";
 import type { AppEnv } from "../env";
 
@@ -10,7 +18,7 @@ export const adminRoute = new Hono<AppEnv>();
 adminRoute.use("*", requireAdmin);
 
 const MEDIA_KEY = /^(images|audio|models)\/[A-Za-z0-9._\-/]+$/; // 管理員只能上傳官方素材
-const PHOTO_KEY = /^reports\/[A-Za-z0-9._-]+$/;
+const PHOTO_KEY = /^(reports|eco)\/[A-Za-z0-9._-]+$/;
 
 adminRoute.get("/reports", async (c) => {
   const status = reportStatusSchema.safeParse(c.req.query("status") ?? "pending");
@@ -169,6 +177,138 @@ adminRoute.delete("/reports/:id", async (c) => {
   const photoKey = rows[0].photoKey;
   if (photoKey) {
     await c.env.BUCKET.delete(photoKey).catch((e) => console.error("R2 delete failed:", photoKey, e));
+  }
+  return c.json({ id, deleted: true });
+});
+
+// ─── 管理生態／鳥網／垃圾通報 ───
+adminRoute.get("/eco-alerts", async (c) => {
+  const status = ecoStatusSchema.safeParse(c.req.query("status") ?? "pending");
+  if (!status.success) return c.json({ error: "Invalid status" }, 400);
+
+  const rows = await getDb(c.env.DB)
+    .select()
+    .from(ecoAlerts)
+    .where(eq(ecoAlerts.status, status.data))
+    .orderBy(desc(ecoAlerts.createdAt))
+    .limit(200);
+
+  c.header("Cache-Control", "no-store");
+  return c.json(
+    rows.map((r) => ({
+      id: r.id,
+      category: r.category,
+      lat: r.lat,
+      lng: r.lng,
+      locationHint: r.locationHint,
+      description: r.description,
+      photoKey: r.photoKey,
+      reporterName: r.reporterName,
+      status: r.status,
+      volunteerNote: r.volunteerNote,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    })) satisfies EcoAlertDto[]
+  );
+});
+
+adminRoute.patch("/eco-alerts/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "Invalid id" }, 400);
+
+  const parsed = ecoReviewInputSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Invalid input" }, 400);
+
+  const db = getDb(c.env.DB);
+  const existing = await db.select().from(ecoAlerts).where(eq(ecoAlerts.id, id)).limit(1);
+  if (existing.length === 0) return c.json({ error: "Not found" }, 404);
+
+  const patch: {
+    status: typeof parsed.data.status;
+    volunteerNote?: string | null;
+    photoKey?: null;
+    updatedAt: Date;
+  } = {
+    status: parsed.data.status,
+    updatedAt: new Date(),
+  };
+  if (parsed.data.volunteerNote !== undefined) {
+    patch.volunteerNote = parsed.data.volunteerNote || null;
+  }
+  if (parsed.data.status === "rejected" && existing[0].photoKey) {
+    await c.env.BUCKET.delete(existing[0].photoKey);
+    patch.photoKey = null;
+  }
+
+  const updated = await db.update(ecoAlerts).set(patch).where(eq(ecoAlerts.id, id)).returning();
+  const row = updated[0];
+
+  if (existing[0].status === "pending" && parsed.data.status === "open" && c.env.LIVE_HUB && row) {
+    const dto: EcoAlertDto = {
+      id: row.id,
+      category: row.category,
+      lat: row.lat,
+      lng: row.lng,
+      locationHint: row.locationHint,
+      description: row.description,
+      photoKey: row.photoKey,
+      reporterName: row.reporterName,
+      status: row.status,
+      volunteerNote: row.volunteerNote,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+    const stub = c.env.LIVE_HUB.get(c.env.LIVE_HUB.idFromName("kinmen-global"));
+    c.executionCtx?.waitUntil(
+      stub
+        .fetch("https://live-hub/broadcast", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "eco_alert", alert: dto }),
+        })
+        .catch((e) => console.error("Eco broadcast failed:", e))
+    );
+  }
+
+  return c.json({ id, status: parsed.data.status });
+});
+
+adminRoute.delete("/eco-alerts/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "Invalid id" }, 400);
+
+  const db = getDb(c.env.DB);
+  const rows = await db
+    .select({ photoKey: ecoAlerts.photoKey })
+    .from(ecoAlerts)
+    .where(eq(ecoAlerts.id, id))
+    .limit(1);
+  if (rows.length === 0) return c.json({ error: "Not found" }, 404);
+
+  await db.delete(ecoAlerts).where(eq(ecoAlerts.id, id));
+  if (rows[0].photoKey) {
+    await c.env.BUCKET.delete(rows[0].photoKey).catch(() => {});
+  }
+  return c.json({ id, deleted: true });
+});
+
+// ─── 管理員刪除即時鳥況訊息 ───
+adminRoute.delete("/chat/:id", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return c.json({ error: "Invalid id" }, 400);
+
+  await getDb(c.env.DB).delete(liveMessages).where(eq(liveMessages.id, id));
+  if (c.env.LIVE_HUB) {
+    const stub = c.env.LIVE_HUB.get(c.env.LIVE_HUB.idFromName("kinmen-global"));
+    c.executionCtx?.waitUntil(
+      stub
+        .fetch("https://live-hub/broadcast", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "chat_deleted", id }),
+        })
+        .catch(() => {})
+    );
   }
   return c.json({ id, deleted: true });
 });

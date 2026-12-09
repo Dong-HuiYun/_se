@@ -2,7 +2,18 @@ import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import type { FilterSpecification, GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { BirdDto, InatLiveDto, LatLng, ObservationsFile, ReportDto, SightingDto } from "@kinmen/shared";
+import {
+  ECO_CATEGORY_LABEL,
+  ECO_STATUS_LABEL,
+  type BirdDto,
+  type EcoAlertDto,
+  type InatLiveDto,
+  type LatLng,
+  type ObservationsFile,
+  type ReportDto,
+  type SightingDto,
+  type TimeOfDay,
+} from "@kinmen/shared";
 import { mediaUrl } from "../../api/client";
 import { BirdLayer } from "../three/BirdLayer";
 
@@ -17,6 +28,39 @@ const ROUTE_SOURCE = "route";
 const ROUTE_LAYER = "route-line";
 const INAT_SOURCE = "inat-live";
 const INAT_LAYER = "inat-live-circle";
+const ECO_SOURCE = "eco-alerts";
+const ECO_LAYER = "eco-alerts-circle";
+const ECO_LABEL_LAYER = "eco-alerts-label";
+const JUMP_ROUTE_SOURCE = "jump-route";
+const JUMP_ROUTE_LAYER = "jump-route-line";
+
+function kmDistance(a: LatLng, b: LatLng) {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+const ecoToGeoJSON = (items: EcoAlertDto[]): GeoData => ({
+  type: "FeatureCollection",
+  features: items.map((a) => ({
+    type: "Feature" as const,
+    geometry: { type: "Point" as const, coordinates: [a.lng, a.lat] },
+    properties: {
+      id: a.id,
+      category: a.category,
+      status: a.status,
+      locationHint: a.locationHint ?? "",
+      description: a.description,
+      volunteerNote: a.volunteerNote ?? "",
+      reporterName: a.reporterName ?? "",
+      photoKey: a.photoKey ?? "",
+      updatedAt: a.updatedAt,
+    },
+  })),
+});
 
 type GeoData = Parameters<GeoJSONSource["setData"]>[0];
 
@@ -281,10 +325,15 @@ interface Props {
   inatLive: InatLiveDto[];
   onToggleReportLike?: (id: number) => Promise<{ liked: boolean; likeCount: number } | null>;
   onOpenReportDetail?: (r: ReportDto) => void;
+  timeOfDay?: TimeOfDay;
+  ecoAlerts: EcoAlertDto[];
+  jumpTarget?: { lat: number; lng: number; label: string; note?: string; birdSlug?: string | null; seq: number } | null;
+  userLocation?: LatLng | null;
+  onClearJump?: () => void;
 }
 
 export default function KinmenMap({
-  birds, sightings, reports, observations, filterSlug, selectedSightingId, onPick, pickMode, pickedCoords, onMapPick, filterMonth, routeCoords, focusedReport, focusedInat, inatLive, onToggleReportLike, onOpenReportDetail,
+  birds, sightings, reports, observations, filterSlug, selectedSightingId, onPick, pickMode, pickedCoords, onMapPick, filterMonth, routeCoords, focusedReport, focusedInat, inatLive, onToggleReportLike, onOpenReportDetail, timeOfDay, ecoAlerts, jumpTarget, userLocation, onClearJump
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -293,7 +342,7 @@ export default function KinmenMap({
   const didMount = useRef(false);
   const routeRef = useRef(routeCoords ?? []);
   const reportPopupRef = useRef<maplibregl.Popup | null>(null);
-
+  const ecoRef = useRef(ecoAlerts); ecoRef.current = ecoAlerts;
   // 事件處理器與 load 回呼只註冊一次，所以用 ref 取得最新的 props
   const onPickRef = useRef(onPick);
   const onMapPickRef = useRef(onMapPick);
@@ -305,6 +354,9 @@ export default function KinmenMap({
   const inatRef = useRef(inatLive);
   const onToggleLikeRef = useRef(onToggleReportLike);
   const onOpenDetailRef = useRef(onOpenReportDetail);
+  const jumpMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const onClearJumpRef = useRef(onClearJump);
 
   onPickRef.current = onPick;
   onMapPickRef.current = onMapPick;
@@ -317,6 +369,7 @@ export default function KinmenMap({
   inatRef.current = inatLive;
   onToggleLikeRef.current = onToggleReportLike;
   onOpenDetailRef.current = onOpenReportDetail;
+  onClearJumpRef.current = onClearJump;
 
   // 初始化地圖（只一次）
   useEffect(() => {
@@ -377,6 +430,22 @@ export default function KinmenMap({
         },
       });
 
+      map.addSource(JUMP_ROUTE_SOURCE, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: JUMP_ROUTE_LAYER,
+        type: "line",
+        source: JUMP_ROUTE_SOURCE,
+        paint: {
+          "line-color": "#ef4444",
+          "line-width": 3.5,
+          "line-dasharray": [2, 1.5],
+          "line-opacity": 0.9,
+        },
+      });
+
       map.addSource(INAT_SOURCE, { type: "geojson", data: inatToGeoJSON(inatRef.current) });
       map.addLayer({
         id: INAT_LAYER,
@@ -402,6 +471,32 @@ export default function KinmenMap({
           "circle-stroke-width": 2,
           "circle-stroke-color": "#ffffff",
           "circle-opacity": 0.9,
+        },
+      });
+      map.addSource(ECO_SOURCE, { type: "geojson", data: ecoToGeoJSON(ecoRef.current) });
+      map.addLayer({
+        id: ECO_LAYER,
+        type: "circle",
+        source: ECO_SOURCE,
+        paint: {
+          "circle-radius": 9,
+          "circle-color": ["match", ["get", "status"], "open", "#ef4444", "in_progress", "#f97316", "#10b981"],
+          "circle-stroke-width": 2.5,
+          "circle-stroke-color": "#fef08a",
+          "circle-opacity": 0.95,
+        },
+      });
+      map.addLayer({
+        id: ECO_LABEL_LAYER,
+        type: "symbol",
+        source: ECO_SOURCE,
+        layout: {
+          "text-field": ["match", ["get", "status"], "resolved", "✓", "!"],
+          "text-size": 12,
+          "text-allow-overlap": true,
+        },
+        paint: {
+          "text-color": "#ffffff",
         },
       });
       map.addLayer(layer);
@@ -446,8 +541,46 @@ export default function KinmenMap({
       );
     });
 
+    map.on("click", ECO_LAYER, (e) => {
+      if (pickModeRef.current) return;
+      const p = e.features?.[0]?.properties;
+      if (!p) return;
+      reportPopupRef.current?.remove();
+
+      const box = document.createElement("div");
+      box.style.cssText = "font-size:12px;line-height:1.5;color:#0f172a;max-width:240px";
+      const line = (text: string, bold = false, color = "#0f172a") => {
+        const el = document.createElement("div");
+        el.textContent = text;
+        if (bold) el.style.fontWeight = "700";
+        el.style.color = color;
+        box.appendChild(el);
+      };
+      
+      const catLabel = ECO_CATEGORY_LABEL[String(p.category) as keyof typeof ECO_CATEGORY_LABEL] ?? "⚠️ 生態通報";
+      const stLabel = ECO_STATUS_LABEL[String(p.status) as keyof typeof ECO_STATUS_LABEL] ?? "";
+      line(`${catLabel}（${stLabel}）`, true, p.status === "resolved" ? "#047857" : "#b91c1c");
+      if (p.locationHint) line(`地點：${p.locationHint}`);
+      line(String(p.description));
+      if (p.volunteerNote) line(`志工進度：${p.volunteerNote}`, true, "#0369a1");
+      line(`通報：${p.reporterName || "匿名志工"} · ${new Date(String(p.updatedAt)).toLocaleDateString("zh-TW")}`, false, "#64748b");
+      if (p.photoKey) {
+        const img = document.createElement("img");
+        img.src = mediaUrl(String(p.photoKey)) ?? "";
+        img.alt = "現場通報照片";
+        img.loading = "lazy";
+        img.style.cssText = "margin-top:6px;width:200px;max-width:100%;border-radius:6px";
+        img.onerror = () => img.remove();
+        box.appendChild(img);
+      }
+      reportPopupRef.current = new maplibregl.Popup({ offset: 10, closeButton: false })
+        .setLngLat(e.lngLat)
+        .setDOMContent(box)
+        .addTo(map);
+    });
+
     map.on("mousemove", (e) => {
-      const layers = [REPORT_LAYER, INAT_LAYER].filter((id) => Boolean(map.getLayer(id)));
+      const layers = [REPORT_LAYER, INAT_LAYER, ECO_LAYER].filter((id) => Boolean(map.getLayer(id)));
       const overDot = layers.length > 0 ? map.queryRenderedFeatures(e.point, { layers }).length > 0 : false;
       map.getCanvas().style.cursor = pickModeRef.current ? "crosshair" : layer.pick(e.point) || overDot ? "pointer" : "";
     });
@@ -459,12 +592,20 @@ export default function KinmenMap({
       markerRef.current = null;
       reportPopupRef.current?.remove();
       reportPopupRef.current = null;
+      jumpMarkerRef.current?.remove();
+      jumpMarkerRef.current = null;
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
     };
   }, []);
 
+  useEffect(() => {
+    if (timeOfDay) layerRef.current?.setTimeOfDay(timeOfDay);
+  }, [timeOfDay]);
+  
   // 3D 鳥類：更新模型；有棲地就縮放到範圍，取消選取就回到全島視角
   useEffect(() => {
     layerRef.current?.setData(birds, sightings);
@@ -496,6 +637,11 @@ export default function KinmenMap({
     const map = mapRef.current;
     if (map?.getLayer(HEAT_LAYER)) map.setFilter(HEAT_LAYER, heatFilter(observations, filterSlug, filterMonth));
   }, [observations, filterSlug, filterMonth]);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource(ECO_SOURCE) as GeoJSONSource | undefined;
+    src?.setData(ecoToGeoJSON(ecoAlerts));
+  }, [ecoAlerts]);
 
   // 使用者回報資料
   useEffect(() => {
@@ -559,5 +705,106 @@ export default function KinmenMap({
     src?.setData(inatToGeoJSON(inatLive));
   }, [inatLive]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    jumpMarkerRef.current?.remove();
+    jumpMarkerRef.current = null;
+    userMarkerRef.current?.remove();
+    userMarkerRef.current = null;
+
+    const routeSrc = map.getSource(JUMP_ROUTE_SOURCE) as GeoJSONSource | undefined;
+
+    if (!jumpTarget) {
+      routeSrc?.setData({ type: "FeatureCollection", features: [] });
+      return;
+    }
+
+    // 建立紅色標記點擊後的彈窗（內含「前往 Google Maps」與「清除標記」）
+    const box = document.createElement("div");
+    box.style.cssText = "font-size:12px;line-height:1.5;color:#0f172a;min-width:190px;max-width:230px";
+    const addLine = (txt: string, bold = false, color = "#0f172a") => {
+      const d = document.createElement("div");
+      d.textContent = txt;
+      if (bold) d.style.fontWeight = "700";
+      d.style.color = color;
+      box.appendChild(d);
+    };
+    addLine(`📍 ${jumpTarget.label}`, true, "#b91c1c");
+    if (jumpTarget.note) addLine(jumpTarget.note, false, "#334155");
+
+    const distKm = userLocation ? kmDistance(userLocation, jumpTarget) : null;
+    if (distKm !== null) {
+      const distText = distKm < 1 ? `${Math.round(distKm * 1000)} 公尺` : `${distKm.toFixed(1)} 公里`;
+      addLine(`距離你的位置約 ${distText}`, false, "#0369a1");
+    } else {
+      addLine("點擊下方按鈕可直接用 Google Maps 導航", false, "#64748b");
+    }
+
+    const navLink = document.createElement("a");
+    const originParam = userLocation ? `&origin=${userLocation.lat},${userLocation.lng}` : "";
+    navLink.href = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${jumpTarget.lat},${jumpTarget.lng}`;
+    navLink.target = "_blank";
+    navLink.rel = "noreferrer";
+    navLink.textContent = "🧭 前往（Google Maps 導航）";
+    navLink.style.cssText =
+      "display:block;margin-top:8px;text-align:center;border-radius:6px;background:#0284c7;color:#ffffff;padding:6px 8px;font-weight:600;text-decoration:none";
+    box.appendChild(navLink);
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.textContent = "✕ 清除標記與路線";
+    clearBtn.style.cssText =
+      "display:block;width:100%;margin-top:5px;border:none;border-radius:6px;background:#f1f5f9;color:#475569;padding:4px 8px;font-size:11px;cursor:pointer";
+    clearBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      onClearJumpRef.current?.();
+    };
+    box.appendChild(clearBtn);
+
+    const popup = new maplibregl.Popup({ offset: 28, closeButton: false }).setDOMContent(box);
+    const marker = new maplibregl.Marker({ color: "#ef4444" })
+      .setLngLat([jumpTarget.lng, jumpTarget.lat])
+      .setPopup(popup)
+      .addTo(map);
+    marker.getElement().style.cursor = "pointer";
+    jumpMarkerRef.current = marker;
+
+    if (userLocation) {
+      userMarkerRef.current = new maplibregl.Marker({ color: "#3b82f6", scale: 0.78 })
+        .setLngLat([userLocation.lng, userLocation.lat])
+        .addTo(map);
+
+      routeSrc?.setData({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                [userLocation.lng, userLocation.lat],
+                [jumpTarget.lng, jumpTarget.lat],
+              ],
+            },
+            properties: {},
+          },
+        ],
+      });
+
+      if (distKm !== null && distKm < 40) {
+        const b = new maplibregl.LngLatBounds();
+        b.extend([userLocation.lng, userLocation.lat]);
+        b.extend([jumpTarget.lng, jumpTarget.lat]);
+        map.fitBounds(b, { padding: 80, maxZoom: 15, duration: 850 });
+        return;
+      }
+    } else {
+      routeSrc?.setData({ type: "FeatureCollection", features: [] });
+    }
+
+    map.easeTo({ center: [jumpTarget.lng, jumpTarget.lat], zoom: Math.max(map.getZoom(), 14.5), duration: 850 });
+  }, [jumpTarget, userLocation]);
   return <div ref={containerRef} className="h-full w-full" />;
 }

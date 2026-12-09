@@ -1,5 +1,8 @@
 import type {
-  AdminReportDto, AskResponse, BirdDto, QuizScoreDto, QuizScoreInput, ReportDto, ReportInput, ReportStatus, SightingDto, InatLiveDto, ReportCommentDto, ReportCommentInput, BirdChatResponse, GuessBirdResponse, 
+  AdminReportDto, AskResponse, BirdChatResponse, BirdDto, EcoAlertDto, EcoAlertInput, EcoStatus,
+  GuessBirdResponse, InatLiveDto, KinmenWeatherDto, LiveChatInput, LiveMessageDto,
+  QuizScoreDto, QuizScoreInput, ReportCommentDto, ReportCommentInput, ReportDto, ReportInput,
+  ReportStatus, SightingDto, SpotCheckinDto, SpotCheckinInput, SpotCheckinSummaryDto,
 } from "@kinmen/shared";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -106,4 +109,56 @@ export const chatWithBird = (
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ birdSlug, message, history }),
+  });
+
+export const fetchKinmenWeather = () => request<KinmenWeatherDto>("/api/weather");
+
+export const fetchEcoAlerts = () => request<EcoAlertDto[]>("/api/eco-alerts");
+
+export const submitEcoAlert = (input: EcoAlertInput, photo?: Blob) => {
+  const form = new FormData();
+  form.append("data", JSON.stringify(input));
+  if (photo) form.append("photo", photo, "eco.jpg");
+  return request<{ id: number; status: EcoStatus }>("/api/eco-alerts", { method: "POST", body: form });
+};
+
+export const fetchAdminEcoAlerts = (token: string, status: EcoStatus) =>
+  request<EcoAlertDto[]>(`/api/admin/eco-alerts?status=${status}`, { headers: auth(token) });
+
+export const setEcoAlertStatus = (token: string, id: number, status: EcoStatus, volunteerNote?: string) =>
+  request<{ id: number; status: EcoStatus }>(`/api/admin/eco-alerts/${id}`, {
+    method: "PATCH",
+    headers: { ...auth(token), "Content-Type": "application/json" },
+    body: JSON.stringify({ status, volunteerNote }),
+  });
+
+export const deleteEcoAlert = (token: string, id: number) =>
+  request<{ id: number; deleted: boolean }>(`/api/admin/eco-alerts/${id}`, {
+    method: "DELETE",
+    headers: auth(token),
+  });
+
+export const fetchLiveChat = () => request<LiveMessageDto[]>("/api/community/chat");
+
+export const postLiveChat = (input: LiveChatInput) =>
+  request<LiveMessageDto>("/api/community/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+export const deleteAdminChat = (token: string, id: number) =>
+  request<{ id: number; deleted: boolean }>(`/api/admin/chat/${id}`, {
+    method: "DELETE",
+    headers: auth(token),
+  });
+
+export const fetchCheckins = () =>
+  request<{ summaries: SpotCheckinSummaryDto[]; recent: SpotCheckinDto[] }>("/api/community/checkins");
+
+export const postCheckin = (input: SpotCheckinInput) =>
+  request<SpotCheckinDto>("/api/community/checkins", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
   });

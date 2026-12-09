@@ -12,6 +12,9 @@ import { inatRoute } from "./routes/inat";
 import { syncKinmenInat } from "./services/inatSync";
 import type { Bindings } from "./env";
 export { LiveHub } from "./do/LiveHub";
+import { weatherRoute } from "./routes/weather";
+import { ecoRoute } from "./routes/eco";
+import { communityRoute } from "./routes/community";
 
 const app = new Hono<AppEnv>();
 
@@ -32,6 +35,9 @@ app.route("/api/reports", reportsRoute);
 app.route("/api/media", mediaRoute);
 app.route("/api/admin", adminRoute);
 app.route("/api/ai", aiRoute);
+app.route("/api/weather", weatherRoute);
+app.route("/api/eco-alerts", ecoRoute);
+app.route("/api/community", communityRoute);
 
 app.onError((err, c) => {
   console.error(err);

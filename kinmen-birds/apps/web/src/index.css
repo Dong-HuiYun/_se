@@ -8,3 +8,20 @@ html, body, #root { height: 100%; margin: 0; }
     bottom: 40px !important;
   }
 }
+
+@keyframes danmaku-scroll {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-115%);
+  }
+}
+
+.animate-danmaku {
+  animation: danmaku-scroll 10.5s linear forwards;
+}
+
+.animate-danmaku:hover {
+  animation-play-state: paused;
+}

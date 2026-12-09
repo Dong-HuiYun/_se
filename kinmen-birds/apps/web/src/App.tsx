@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { BirdDto, InatLiveDto, LatLng, ObservationsFile, ReportDto, SightingDto } from "@kinmen/shared";
-import { fetchBirds, fetchInatLive, fetchReports, fetchSightings, mediaUrl, toggleReportLike } from "./api/client";
+import {
+  ECO_CATEGORY_LABEL,
+  type BirdDto, type EcoAlertDto, type InatLiveDto, type KinmenWeatherDto, type LatLng,
+  type LiveMessageDto, type ObservationsFile, type ReportDto, type SightingDto, type SpotCheckinSummaryDto,
+} from "@kinmen/shared";
+import {
+  fetchBirds, fetchCheckins, fetchEcoAlerts, fetchInatLive, fetchKinmenWeather,
+  fetchLiveChat, fetchReports, fetchSightings, mediaUrl, postCheckin, toggleReportLike,
+} from "./api/client";
 import { fetchObservations } from "./api/observations";
 import KinmenMap from "./components/map/KinmenMap";
 import BirdList from "./components/bird/BirdList";
@@ -16,6 +23,10 @@ import QuickIdentifyModal from "./components/report/QuickIdentifyModal";
 import LiveReportsCard from "./components/report/LiveReportsCard";
 import QuizModal from "./components/quiz/QuizModal";
 import ReportDetailModal from "./components/report/ReportDetailModal";
+import WeatherBadge from "./components/map/WeatherBadge"; 
+import DanmakuLayer, { type DanmakuItem } from "./components/community/DanmakuLayer";
+import LiveChatModal from "./components/community/LiveChatModal";
+import EcoReportModal from "./components/eco/EcoReportModal";
 
 function liveWsUrl() {
   const apiBase = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "");
@@ -33,6 +44,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [filterSlug, setFilterSlug] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [weather, setWeather] = useState<KinmenWeatherDto | null>(null);
 
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -66,6 +78,56 @@ export default function App() {
   );
   const [onlineCount, setOnlineCount] = useState<number | null>(null);
   const [liveNotice, setLiveNotice] = useState<ReportDto | null>(null);
+
+  const [ecoAlerts, setEcoAlerts] = useState<EcoAlertDto[]>([]);
+  const [liveMessages, setLiveMessages] = useState<LiveMessageDto[]>([]);
+  const [checkinSummaries, setCheckinSummaries] = useState<SpotCheckinSummaryDto[]>([]);
+  const [ecoOpen, setEcoOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+
+  const [danmakuEnabled, setDanmakuEnabled] = useState(true);
+  const [danmakus, setDanmakus] = useState<DanmakuItem[]>([]);
+  const laneSeq = useRef(0);
+  const [jumpTarget, setJumpTarget] = useState<{
+    lat: number;
+    lng: number;
+    label: string;
+    note?: string;
+    birdSlug?: string | null;
+    seq: number;
+  } | null>(null);
+  const [userLocation, setUserLocation] = useState<LatLng | null>(null);
+
+  const jumpToPoint = (opts: {
+    birdSlug?: string | null;
+    lat?: number | null;
+    lng?: number | null;
+    label?: string;
+    note?: string;
+  }) => {
+    if (opts.lat !== null && opts.lat !== undefined && opts.lng !== null && opts.lng !== undefined) {
+      setJumpTarget((prev) => ({
+        lat: opts.lat!,
+        lng: opts.lng!,
+        label: opts.label || "即時鳥況位置",
+        note: opts.note,
+        birdSlug: opts.birdSlug,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+      navigator.geolocation?.getCurrentPosition(
+        (p) => setUserLocation({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        () => {},
+        { timeout: 5000, maximumAge: 60_000 }
+      );
+      return;
+    }
+    if (opts.birdSlug) handleFilter(opts.birdSlug);
+  };
+  const pushDanmaku = (d: Omit<DanmakuItem, "uid" | "lane">) => {
+    const lane = laneSeq.current++ % 3;
+    const uid = `${Date.now()}-${laneSeq.current}`;
+    setDanmakus((prev) => [...prev.slice(-12), { ...d, uid, lane }]);
+  };
 
   const unlockExplored = (slug: string) => {
     setPassport((prev) => {
@@ -104,7 +166,12 @@ export default function App() {
         try {
           const msg = JSON.parse(String(ev.data)) as
             | { type: "presence"; count: number }
-            | { type: "new_report"; report: ReportDto };
+            | { type: "new_report"; report: ReportDto }
+            | { type: "chat_message"; item: LiveMessageDto }
+            | { type: "chat_deleted"; id: number }
+            | { type: "spot_checkin"; item: { locationName: string; birdSlug: string | null; birdNameZh: string | null; nickname: string; createdAt: string } }
+            | { type: "eco_alert"; alert: EcoAlertDto };
+
           if (msg.type === "presence") {
             setOnlineCount(msg.count);
           } else if (msg.type === "new_report" && msg.report) {
@@ -112,6 +179,34 @@ export default function App() {
             setLiveNotice(msg.report);
             if (hideNoticeTimer) clearTimeout(hideNoticeTimer);
             hideNoticeTimer = setTimeout(() => setLiveNotice(null), 9000);
+          } else if (msg.type === "chat_message" && msg.item) {
+            setLiveMessages((prev) => (prev.some((x) => x.id === msg.item.id) ? prev : [...prev.slice(-39), msg.item]));
+            pushDanmaku({
+              kind: "chat",
+              text: `💬 ${msg.item.authorName}：${msg.item.message}`,
+              birdSlug: msg.item.birdSlug,
+              lat: msg.item.lat,
+              lng: msg.item.lng,
+            });
+          } else if (msg.type === "chat_deleted") {
+            setLiveMessages((prev) => prev.filter((x) => x.id !== msg.id));
+          } else if (msg.type === "spot_checkin" && msg.item) {
+            const ck = msg.item;
+            pushDanmaku({
+              kind: "checkin",
+              text: `📍 ${ck.nickname} 剛在「${ck.locationName}」打卡${ck.birdNameZh ? `（看${ck.birdNameZh}）` : ""}！`,
+              birdSlug: ck.birdSlug,
+            });
+            fetchCheckins().then((res) => setCheckinSummaries(res.summaries)).catch(() => {});
+          } else if (msg.type === "eco_alert" && msg.alert) {
+            const al = msg.alert;
+            setEcoAlerts((prev) => (prev.some((x) => x.id === al.id) ? prev : [al, ...prev]));
+            pushDanmaku({
+              kind: "eco",
+              text: `⚠️ 新通報：${ECO_CATEGORY_LABEL[al.category]}（${al.locationHint || "金門"}）`,
+              lat: al.lat,
+              lng: al.lng,
+            });
           }
         } catch {}
       };
@@ -132,18 +227,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    
     Promise.all([
       fetchBirds(),
       fetchSightings(),
       fetchReports().catch(() => [] as ReportDto[]),
       fetchObservations().catch(() => null),
       fetchInatLive().catch(() => [] as InatLiveDto[]),
-    ]).then(([b, s, r, o, live]) => {
+      fetchKinmenWeather().catch(() => null),
+      fetchEcoAlerts().catch(() => [] as EcoAlertDto[]),
+      fetchLiveChat().catch(() => [] as LiveMessageDto[]),
+      fetchCheckins().catch(() => ({ summaries: [] as SpotCheckinSummaryDto[], recent: [] })),
+    ]).then(([b, s, r, o, live, w, eco, chat, ck]) => {
       setBirds(b);
       setSightings(s);
       setReports(r);
       setObservations(o);
       setInatLive(live);
+      setWeather(w);
+      setEcoAlerts(eco);
+      setLiveMessages(chat);
+      setCheckinSummaries(ck.summaries);
+
+      chat.slice(-2).forEach((m, idx) => {
+        setTimeout(() => {
+          pushDanmaku({
+            kind: "chat",
+            text: `💬 ${m.authorName}：${m.message}`,
+            birdSlug: m.birdSlug,
+            lat: m.lat,
+            lng: m.lng,
+          });
+        }, 1200 + idx * 1800);
+      });
+
       const sharedId = Number(new URLSearchParams(window.location.search).get("report"));
       if (sharedId && r.some((item) => item.id === sharedId)) {
         const target = r.find((item) => item.id === sharedId)!;
@@ -232,8 +349,7 @@ export default function App() {
     }
   };
 
-  const busy = reporting || asking || exploring || Boolean(quickModalTab) || quizOpen;
-
+  const busy = reporting || asking || exploring || Boolean(quickModalTab) || quizOpen || ecoOpen || chatOpen;
   const [showCaption, setShowCaption] = useState(false);
 
   const caption = !loaded
@@ -330,6 +446,11 @@ export default function App() {
           focusedInat={focusedInat}
           onToggleReportLike={handleToggleLike}
           onOpenReportDetail={(r) => setActiveReportId(r.id)}
+          timeOfDay={weather?.timeOfDay}
+          ecoAlerts={ecoAlerts}
+          jumpTarget={jumpTarget}
+          userLocation={userLocation}
+          onClearJump={() => setJumpTarget(null)}
         />
 
         {caption && !busy && (
@@ -340,6 +461,15 @@ export default function App() {
           >
             {caption}
           </div>
+        )}
+
+        {weather && !busy && (
+          <WeatherBadge
+            weather={weather}
+            className={`absolute left-3 top-[10rem] md:top-[8rem] ${
+              panelBird && !detailCollapsed ? "hidden md:block" : ""
+            }`}
+          />
         )}
 
         {/* 頂部操作列：手機版右側預留空間避開地圖縮放鈕 */}
@@ -387,6 +517,20 @@ export default function App() {
               className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-violet-500 md:text-sm"
             >
               🎧 聽音挑戰
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReturnToExplore(false); setChatOpen(true); }}
+              className="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-teal-500 md:text-sm"
+            >
+              💬 即時鳥況
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReturnToExplore(false); setCoords(null); setPicking(false); setEcoOpen(true); }}
+              className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-rose-500 md:text-sm"
+            >
+              ⚠️ 生態通報
             </button>
             <button
               type="button"
@@ -480,11 +624,17 @@ export default function App() {
             unlockedStatus={passport.photographed.includes(panelBird.slug) ? "photo" : passport.explored.includes(panelBird.slug) ? "explored" : null}
             collapsed={detailCollapsed}
             onCollapsedChange={setDetailCollapsed}
+            checkinSummaries={checkinSummaries}
+            onCheckin={async (locationName, birdSlug, nickname, note) => {
+              await postCheckin({ locationName, birdSlug, nickname: nickname || undefined, note: note || undefined });
+              const res = await fetchCheckins();
+              setCheckinSummaries(res.summaries);
+            }}
           />
         )}
 
         {!busy && interacting && panelBird && (
-          <BirdInteractModal bird={panelBird} onClose={() => setInteracting(false)} onUnlockExplored={unlockExplored}/>
+          <BirdInteractModal bird={panelBird} onClose={() => setInteracting(false)} onUnlockExplored={unlockExplored} timeOfDay={weather?.timeOfDay}/>
         )}
 
         {!busy && (
@@ -523,6 +673,7 @@ export default function App() {
               setExploring(false);
               setReturnToExplore(false);
             }}
+            checkinSummaries={checkinSummaries}
           />
         )}
 
@@ -580,6 +731,52 @@ export default function App() {
               handleFilter(slug);
             }}
             onClose={() => setActiveReportId(null)}
+          />
+        )}
+
+        <DanmakuLayer
+          items={danmakus}
+          enabled={danmakuEnabled && !busy}
+          onExpire={(uid) => setDanmakus((prev) => prev.filter((x) => x.uid !== uid))}
+          onClickItem={(item) => {
+            jumpToPoint({
+              birdSlug: item.birdSlug,
+              lat: item.lat,
+              lng: item.lng,
+              label: item.text,
+            });
+          }}
+        />
+
+        {chatOpen && (
+          <LiveChatModal
+            birds={birds}
+            sightings={sightings}
+            messages={liveMessages}
+            danmakuEnabled={danmakuEnabled}
+            onToggleDanmaku={() => setDanmakuEnabled((v) => !v)}
+            onMessageSent={(m) => {
+              setLiveMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev.slice(-39), m]));
+            }}
+            onJumpToSpot={(opts) => {
+              setChatOpen(false);
+              jumpToPoint(opts);
+            }}
+            onClose={() => setChatOpen(false)}
+          />
+        )}
+
+        {ecoOpen && (
+          <EcoReportModal
+            coords={coords}
+            picking={picking}
+            onPickingChange={setPicking}
+            onCoordsChange={setCoords}
+            onClose={() => {
+              setEcoOpen(false);
+              setPicking(false);
+              setCoords(null);
+            }}
           />
         )}
       </main>

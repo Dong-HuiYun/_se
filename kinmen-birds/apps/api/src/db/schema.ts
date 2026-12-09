@@ -172,3 +172,73 @@ export const reportComments = sqliteTable(
     ipTimeIdx: index("idx_comments_ip_time").on(t.ipHash, t.createdAt),
   })
 );
+
+// ─── 生態維護與危機通報（鳥網／漁網／傷鳥／垃圾）───
+export const ecoAlerts = sqliteTable(
+  "eco_alerts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    category: text("category", { enum: ["bird_net", "fishing_net", "injured_bird", "trash"] }).notNull(),
+    lat: real("lat").notNull(),
+    lng: real("lng").notNull(),
+    locationHint: text("location_hint"),
+    description: text("description").notNull(),
+    photoKey: text("photo_key"),
+    reporterName: text("reporter_name"),
+    status: text("status", { enum: ["pending", "open", "in_progress", "resolved", "rejected"] })
+      .notNull()
+      .default("pending"),
+    volunteerNote: text("volunteer_note"),
+    ipHash: text("ip_hash"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    statusIdx: index("idx_eco_status").on(t.status),
+    ipTimeIdx: index("idx_eco_ip_time").on(t.ipHash, t.createdAt),
+  })
+);
+
+// ─── 即時鳥況文字佈告欄（搭配彈幕）───
+export const liveMessages = sqliteTable(
+  "live_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    authorName: text("author_name").notNull(),
+    message: text("message").notNull(),
+    birdSlug: text("bird_slug"),
+    birdNameZh: text("bird_name_zh"),
+    locationName: text("location_name"),
+    lat: real("lat"),
+    lng: real("lng"),
+    ipHash: text("ip_hash"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    timeIdx: index("idx_live_msg_time").on(t.createdAt),
+    ipTimeIdx: index("idx_live_msg_ip").on(t.ipHash, t.createdAt),
+  })
+);
+
+// ─── 鳥點足跡打卡 ───
+export const spotCheckins = sqliteTable(
+  "spot_checkins",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    locationName: text("location_name").notNull(),
+    birdSlug: text("bird_slug"),
+    birdNameZh: text("bird_name_zh"),
+    nickname: text("nickname").notNull(),
+    note: text("note"),
+    ipHash: text("ip_hash"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull().default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    locTimeIdx: index("idx_checkin_loc_time").on(t.locationName, t.createdAt),
+    ipTimeIdx: index("idx_checkin_ip_time").on(t.ipHash, t.createdAt),
+  })
+);

@@ -14,6 +14,7 @@ export type Bindings = {
   AI_LIMIT_PER_HOUR?: string;
   AI_LIMIT_PER_DAY?: string;
   LIVE_HUB?: DurableObjectNamespace;
+  CWA_API_KEY?: string;
 };
 
 export type AppEnv = { Bindings: Bindings };

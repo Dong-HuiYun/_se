@@ -1,12 +1,12 @@
 import { Hono } from "hono";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { userReports } from "../db/schema";
+import { ecoAlerts, userReports } from "../db/schema";
 import type { AppEnv } from "../env";
 
 export const mediaRoute = new Hono<AppEnv>();
 
-const ALLOWED_KEY = /^(images|audio|models|reports)\/[A-Za-z0-9._\-/]+$/;
+const ALLOWED_KEY = /^(images|audio|models|reports|eco)\/[A-Za-z0-9._\-/]+$/;
 
 mediaRoute.get("/*", async (c) => {
   let key: string;
@@ -28,6 +28,16 @@ mediaRoute.get("/*", async (c) => {
     if (ok.length === 0) return c.json({ error: "Not found" }, 404);
   }
 
+  const isEcoPhoto = key.startsWith("eco/");
+  if (isEcoPhoto) {
+    const ok = await getDb(c.env.DB)
+      .select({ id: ecoAlerts.id })
+      .from(ecoAlerts)
+      .where(and(eq(ecoAlerts.photoKey, key), inArray(ecoAlerts.status, ["open", "in_progress", "resolved"])))
+      .limit(1);
+    if (ok.length === 0) return c.json({ error: "Not found" }, 404);
+  }
+
   const object = await c.env.BUCKET.get(key, { range: c.req.raw.headers });
   if (!object) return c.json({ error: "Not found" }, 404);
 
@@ -35,7 +45,7 @@ mediaRoute.get("/*", async (c) => {
   object.writeHttpMetadata(headers);
   headers.set("ETag", object.httpEtag);
   headers.set("Accept-Ranges", "bytes");
-  headers.set("Cache-Control", isReportPhoto ? "public, max-age=3600" : "public, max-age=86400");
+  headers.set("Cache-Control", isReportPhoto || isEcoPhoto ? "public, max-age=3600" : "public, max-age=86400");
 
   let status = 200;
   const r = object.range;

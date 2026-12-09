@@ -50,6 +50,13 @@
       "when": 1796645735448,
       "tag": "0006_mute_tarantula",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796807237444,
+      "tag": "0007_cold_mantis",
+      "breakpoints": true
     }
   ]
 }

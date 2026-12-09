@@ -64,3 +64,40 @@ export const birdChatInputSchema = z.object({
 });
 
 export type BirdChatInput = z.infer<typeof birdChatInputSchema>;
+
+export const ecoCategorySchema = z.enum(["bird_net", "fishing_net", "injured_bird", "trash"]);
+export const ecoStatusSchema = z.enum(["pending", "open", "in_progress", "resolved", "rejected"]);
+
+export const ecoAlertInputSchema = z.object({
+  category: ecoCategorySchema,
+  lat: z.number().min(KINMEN_BOUNDS.minLat).max(KINMEN_BOUNDS.maxLat),
+  lng: z.number().min(KINMEN_BOUNDS.minLng).max(KINMEN_BOUNDS.maxLng),
+  locationHint: z.string().trim().max(80).optional(),
+  description: z.string().trim().min(3).max(400),
+  reporterName: z.string().trim().max(20).optional(),
+  turnstileToken: z.string().min(1).max(2048),
+});
+export type EcoAlertInput = z.infer<typeof ecoAlertInputSchema>;
+
+export const ecoReviewInputSchema = z.object({
+  status: ecoStatusSchema,
+  volunteerNote: z.string().trim().max(200).optional(),
+});
+
+export const liveChatInputSchema = z.object({
+  authorName: z.string().trim().max(20).optional(),
+  message: z.string().trim().min(1).max(150),
+  birdSlug: z.string().max(64).optional(),
+  locationName: z.string().max(60).optional(),
+  lat: z.number().min(KINMEN_BOUNDS.minLat).max(KINMEN_BOUNDS.maxLat).optional(),
+  lng: z.number().min(KINMEN_BOUNDS.minLng).max(KINMEN_BOUNDS.maxLng).optional(),
+});
+export type LiveChatInput = z.infer<typeof liveChatInputSchema>;
+
+export const spotCheckinInputSchema = z.object({
+  locationName: z.string().trim().min(1).max(60),
+  birdSlug: z.string().max(64).optional(),
+  nickname: z.string().trim().max(20).optional(),
+  note: z.string().trim().max(100).optional(),
+});
+export type SpotCheckinInput = z.infer<typeof spotCheckinInputSchema>;

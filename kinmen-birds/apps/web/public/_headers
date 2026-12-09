@@ -1,3 +1,3 @@
 /*
   X-Content-Type-Options: nosniff
-  Permissions-Policy: geolocation=(self), camera=(), microphone=()
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=()

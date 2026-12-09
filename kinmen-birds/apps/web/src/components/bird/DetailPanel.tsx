@@ -1,6 +1,8 @@
-import { ABUNDANCE_LABEL, RESIDENCY_LABEL, formatMonthRanges, type BirdDto, type SightingDto } from "@kinmen/shared";
+import { ABUNDANCE_LABEL, RESIDENCY_LABEL, formatMonthRanges, type BirdDto, type SightingDto, type SpotCheckinSummaryDto } from "@kinmen/shared";
 import BirdMedia from "./BirdMedia";
 import MonthChart from "./MonthChart";
+import { useState } from "react";
+
 
 interface Props {
   bird: BirdDto;
@@ -15,14 +17,27 @@ interface Props {
   unlockedStatus?: "photo" | "explored" | null;
   collapsed: boolean;
   onCollapsedChange: (v: boolean) => void;
+  checkinSummaries?: SpotCheckinSummaryDto[];
+  onCheckin?: (locationName: string, birdSlug: string, nickname: string, note: string) => Promise<void>;
 }
 
 export default function DetailPanel({
   bird, sightings, selected, onPickSighting, onClose, onInteract,
-  rank, total, noLocation, unlockedStatus, collapsed, onCollapsedChange,
+  rank, total, noLocation, unlockedStatus, collapsed, onCollapsedChange, checkinSummaries, onCheckin,
 }: Props) {
   const descPending = bird.description.includes("簡介待補");
 
+  const [checkingIn, setCheckingIn] = useState(false);
+  const [checkinNick, setCheckinNick] = useState(() => {
+    try { return localStorage.getItem("kinmen-birds-nickname-v1") ?? ""; } catch { return ""; }
+  });
+  const [checkinNote, setCheckinNote] = useState("");
+  const [checkinBusy, setCheckinBusy] = useState(false);
+  const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
+
+  const spotSummary = selected
+    ? checkinSummaries?.find((c) => c.locationName === selected.locationName)
+    : undefined;
   if (collapsed) {
     return (
       <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 rounded-t-2xl border-t border-slate-700/80 bg-slate-900/95 px-3 py-2.5 text-slate-100 shadow-2xl backdrop-blur md:inset-x-auto md:bottom-3 md:left-3 md:w-96 md:rounded-xl md:border-t-0">
@@ -170,6 +185,71 @@ export default function DetailPanel({
           {selected.bestSeason && <div><dt className="inline text-slate-400">出現季節：</dt><dd className="inline">{selected.bestSeason}</dd></div>}
           {selected.abundance && <div><dt className="inline text-slate-400">紀錄量：</dt><dd className="inline">{ABUNDANCE_LABEL[selected.abundance]}</dd></div>}
           {selected.notes && <div><dt className="inline text-slate-400">備註：</dt><dd className="inline">{selected.notes}</dd></div>}
+          <div className="mt-2 border-t border-slate-700/70 pt-2">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-emerald-300">
+                👣 {spotSummary ? `本週 ${spotSummary.recent7dCount} 人來過（共 ${spotSummary.totalCount} 次，最新：${spotSummary.latestNickname}）` : "尚未有足跡，來搶頭香打卡！"}
+              </span>
+              {onCheckin && !checkingIn && (
+                <button
+                  type="button"
+                  onClick={() => { setCheckingIn(true); setCheckinMsg(null); }}
+                  className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-500"
+                >
+                  📍 我在這裡打卡
+                </button>
+              )}
+            </div>
+
+            {checkingIn && onCheckin && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (checkinBusy) return;
+                  setCheckinBusy(true);
+                  setCheckinMsg(null);
+                  try {
+                    const nick = checkinNick.trim();
+                    try { if (nick) localStorage.setItem("kinmen-birds-nickname-v1", nick); } catch {}
+                    await onCheckin(selected.locationName, bird.slug, nick, checkinNote.trim());
+                    setCheckinNote("");
+                    setCheckingIn(false);
+                    setCheckinMsg("✅ 打卡成功！你的足跡已飄上彈幕！");
+                  } catch (err) {
+                    setCheckinMsg(err instanceof Error ? err.message : "打卡失敗");
+                  } finally {
+                    setCheckinBusy(false);
+                  }
+                }}
+                className="mt-2 space-y-1.5"
+              >
+                <div className="flex gap-1.5">
+                  <input
+                    value={checkinNick}
+                    onChange={(e) => setCheckinNick(e.target.value)}
+                    maxLength={20}
+                    placeholder="暱稱"
+                    className="w-20 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs outline-none"
+                  />
+                  <input
+                    value={checkinNote}
+                    onChange={(e) => setCheckinNote(e.target.value)}
+                    maxLength={100}
+                    placeholder="一句現場足跡（選填）"
+                    className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={checkinBusy}
+                    className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                  >
+                    {checkinBusy ? "…" : "送出"}
+                  </button>
+                </div>
+              </form>
+            )}
+            {checkinMsg && <p className="mt-1 text-[11px] text-amber-300">{checkinMsg}</p>}
+          </div>
           <div className="pt-2">
             <a
               href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
