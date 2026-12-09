@@ -5,7 +5,7 @@ html, body, #root { height: 100%; margin: 0; }
 /* 手機版把地圖右下角 ⓘ 按鈕往上移到「最新直擊」正上方 */
 @media (max-width: 767px) {
   .maplibregl-ctrl-bottom-right {
-    bottom: 40px !important;
+    bottom: 114px !important;
   }
 }
 

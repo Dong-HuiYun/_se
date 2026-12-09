@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ECO_CATEGORY_LABEL,
   type BirdDto, type EcoAlertDto, type InatLiveDto, type KinmenWeatherDto, type LatLng,
@@ -27,6 +27,8 @@ import WeatherBadge from "./components/map/WeatherBadge";
 import DanmakuLayer, { type DanmakuItem } from "./components/community/DanmakuLayer";
 import LiveChatModal from "./components/community/LiveChatModal";
 import EcoReportModal from "./components/eco/EcoReportModal";
+import OnlineBadge from "./components/map/OnlineBadge";
+import MapLayersControl, { type LayerVisibility } from "./components/map/MapLayersControl";
 
 function liveWsUrl() {
   const apiBase = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "");
@@ -45,7 +47,13 @@ export default function App() {
   const [filterSlug, setFilterSlug] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [weather, setWeather] = useState<KinmenWeatherDto | null>(null);
-
+  const [layerVis, setLayerVis] = useState<LayerVisibility>({
+    heat: true,
+    reports: true,
+    inat: true,
+    eco: true,
+    birds3d: true,
+  });
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -88,6 +96,7 @@ export default function App() {
   const [danmakuEnabled, setDanmakuEnabled] = useState(true);
   const [danmakus, setDanmakus] = useState<DanmakuItem[]>([]);
   const laneSeq = useRef(0);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [jumpTarget, setJumpTarget] = useState<{
     lat: number;
     lng: number;
@@ -328,6 +337,7 @@ export default function App() {
     setExploring(false);
     setReturnToExplore(false);
     setMobileListOpen(false);
+    setMoreOpen(false);
   };
 
   const closeReport = () => {
@@ -433,6 +443,7 @@ export default function App() {
               setExploring(false);
               playCall(s.birdSlug);
               unlockExplored(s.birdSlug);
+              setMoreOpen(false);
             }
           }}
           pickMode={picking}
@@ -451,6 +462,7 @@ export default function App() {
           jumpTarget={jumpTarget}
           userLocation={userLocation}
           onClearJump={() => setJumpTarget(null)}
+          layerVis={layerVis}
         />
 
         {caption && !busy && (
@@ -466,88 +478,199 @@ export default function App() {
         {weather && !busy && (
           <WeatherBadge
             weather={weather}
-            className={`absolute left-3 top-[10rem] md:top-[8rem] ${
+            className={`absolute left-3 top-3 md:top-[9.25rem] ${
               panelBird && !detailCollapsed ? "hidden md:block" : ""
             }`}
           />
         )}
 
-        {/* 頂部操作列：手機版右側預留空間避開地圖縮放鈕 */}
+        {/* 電腦版：頂部精簡單排工具列 */}
         {!busy && (
-          <div className="absolute left-3 right-14 top-3 z-10 flex flex-wrap gap-2 md:right-auto">
+          <div className="hidden md:absolute md:left-3 md:top-3 md:z-20 md:flex md:items-center md:gap-2">
             <button
               type="button"
-              onClick={() => setMobileListOpen(true)}
-              className="rounded-lg bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-100 shadow ring-1 ring-slate-700 backdrop-blur hover:bg-slate-800 md:hidden"
+              onClick={() => {
+                setReturnToExplore(false);
+                setMoreOpen(false);
+                setQuickModalTab(identifyEnabled ? "photo" : "guess");
+              }}
+              className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white shadow hover:bg-sky-500"
             >
-              🐦 {filterBird ? filterBird.nameZh : `鳥類圖鑑 (${birds.length || "—"})`}
+              {identifyEnabled ? "📷 AI 認鳥" : "🔍 特徵猜鳥"}
             </button>
             <button
               type="button"
-              onClick={() => { setReturnToExplore(false); setReporting(true); }}
-              className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow hover:bg-amber-400 md:text-sm"
+              onClick={() => { setReturnToExplore(false); setMoreOpen(false); setReporting(true); }}
+              className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950 shadow hover:bg-amber-400"
             >
               ＋ 回報賞鳥
             </button>
             <button
               type="button"
-              onClick={() => {
-                setReturnToExplore(false);
-                setQuickModalTab(identifyEnabled ? "photo" : "guess");
-              }}
-              className="rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-sky-500 md:text-sm"
-            >
-              {identifyEnabled ? "📷 AI 認鳥 / 特徵猜" : "🔍 沒拍到？特徵猜鳥"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setExploring(true)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold shadow md:text-sm ${
-                activeRouteId ? "bg-sky-500 text-slate-950 hover:bg-sky-400" : "bg-sky-700 text-white hover:bg-sky-600"
+              onClick={() => { setMoreOpen(false); setExploring(true); }}
+              className={`rounded-lg px-3 py-2 text-sm font-semibold shadow ${
+                activeRouteId ? "bg-sky-500 text-slate-950 hover:bg-sky-400" : "bg-sky-800 text-white hover:bg-sky-700"
               }`}
             >
               🧭 實地探索
             </button>
             <button
               type="button"
-              onClick={() => {
-                setReturnToExplore(false);
-                setQuizOpen(true);
-              }}
-              className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-violet-500 md:text-sm"
-            >
-              🎧 聽音挑戰
-            </button>
-            <button
-              type="button"
-              onClick={() => { setReturnToExplore(false); setChatOpen(true); }}
-              className="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-teal-500 md:text-sm"
+              onClick={() => { setReturnToExplore(false); setMoreOpen(false); setChatOpen(true); }}
+              className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white shadow hover:bg-teal-500"
             >
               💬 即時鳥況
             </button>
-            <button
-              type="button"
-              onClick={() => { setReturnToExplore(false); setCoords(null); setPicking(false); setEcoOpen(true); }}
-              className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-rose-500 md:text-sm"
-            >
-              ⚠️ 生態通報
-            </button>
-            <button
-              type="button"
-              onClick={() => { setReturnToExplore(false); setAsking(true); }}
-              className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold shadow hover:bg-emerald-500 md:text-sm"
-            >
-              🤖 AI 導覽
-            </button>
+
+            {/* 電腦版「更多」下拉選單 */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                className="rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm font-semibold text-slate-100 shadow backdrop-blur hover:bg-slate-800"
+              >
+                ✨ 更多 ▾
+              </button>
+              {moreOpen && (
+                <div className="absolute left-0 top-full mt-1.5 flex w-44 flex-col gap-1 rounded-xl border border-slate-700 bg-slate-900/95 p-1.5 text-sm shadow-2xl backdrop-blur">
+                  <button
+                    type="button"
+                    onClick={() => { setMoreOpen(false); setReturnToExplore(false); setQuizOpen(true); }}
+                    className="rounded-lg px-3 py-2 text-left text-violet-300 hover:bg-slate-800"
+                  >
+                    🎧 聽音挑戰
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMoreOpen(false); setReturnToExplore(false); setAsking(true); }}
+                    className="rounded-lg px-3 py-2 text-left text-emerald-300 hover:bg-slate-800"
+                  >
+                    🤖 AI 導覽
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      setReturnToExplore(false);
+                      setCoords(null);
+                      setPicking(false);
+                      setEcoOpen(true);
+                    }}
+                    className="rounded-lg px-3 py-2 text-left text-rose-300 hover:bg-slate-800"
+                  >
+                    ⚠️ 生態通報
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
+        {/* 手機版：專屬底部拇指工具列（未選鳥且無彈窗時顯示） */}
+        {!busy && (!panelBird || detailCollapsed) && (
+          <>
+            {moreOpen && (
+              <div className="fixed inset-x-3 bottom-16 z-30 grid grid-cols-2 gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/95 p-3 text-xs font-semibold shadow-2xl backdrop-blur md:hidden">
+                <button
+                  type="button"
+                  onClick={() => { setMoreOpen(false); setReturnToExplore(false); setChatOpen(true); }}
+                  className="rounded-xl bg-teal-700/90 py-2.5 text-white"
+                >
+                  💬 即時鳥況
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreOpen(false); setReturnToExplore(false); setQuizOpen(true); }}
+                  className="rounded-xl bg-violet-700/90 py-2.5 text-white"
+                >
+                  🎧 聽音挑戰
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreOpen(false); setReturnToExplore(false); setAsking(true); }}
+                  className="rounded-xl bg-emerald-700/90 py-2.5 text-white"
+                >
+                  🤖 AI 導覽
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setReturnToExplore(false);
+                    setCoords(null);
+                    setPicking(false);
+                    setEcoOpen(true);
+                  }}
+                  className="rounded-xl bg-rose-700/90 py-2.5 text-white"
+                >
+                  ⚠️ 生態通報
+                </button>
+              </div>
+            )}
+
+            <nav className="fixed inset-x-0 bottom-0 z-20 grid h-14 grid-cols-5 border-t border-slate-800 bg-slate-950/95 text-[11px] font-medium text-slate-200 backdrop-blur md:hidden">
+              <button
+                type="button"
+                onClick={() => { setMoreOpen(false); setMobileListOpen(true); }}
+                className="flex flex-col items-center justify-center gap-0.5 hover:text-emerald-300"
+              >
+                <span className="text-base leading-none">🐦</span>
+                <span className="truncate px-1">{filterBird ? filterBird.nameZh : "圖鑑"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  setReturnToExplore(false);
+                  setQuickModalTab(identifyEnabled ? "photo" : "guess");
+                }}
+                className="flex flex-col items-center justify-center gap-0.5 text-sky-300"
+              >
+                <span className="text-base leading-none">📷</span>
+                <span>認鳥</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMoreOpen(false); setReturnToExplore(false); setReporting(true); }}
+                className="flex flex-col items-center justify-center gap-0.5 text-amber-400"
+              >
+                <span className="text-base leading-none">➕</span>
+                <span>回報</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMoreOpen(false); setExploring(true); }}
+                className={`flex flex-col items-center justify-center gap-0.5 ${activeRouteId ? "text-sky-400" : "text-slate-200"}`}
+              >
+                <span className="text-base leading-none">🧭</span>
+                <span>探索</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                className={`flex flex-col items-center justify-center gap-0.5 ${moreOpen ? "text-emerald-400" : "text-slate-300"}`}
+              >
+                <span className="text-base leading-none">✨</span>
+                <span>更多</span>
+              </button>
+            </nav>
+          </>
+        )}
+
         {/* 右上角在線鳥友數（位於地圖縮放指北針下方） */}
-        {onlineCount !== null && !busy && (
-          <div className="pointer-events-none absolute right-3 top-32 z-10 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-emerald-300 shadow-lg backdrop-blur">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            <span>目前有 {onlineCount} 位鳥友在看地圖</span>
-          </div>
+        {onlineCount !== null && (
+          <OnlineBadge
+            count={onlineCount}
+            className={`absolute right-3 top-32 z-10 ${busy ? "hidden" : ""}`}
+          />
+        )}
+
+        {!busy && (
+          <MapLayersControl
+            value={layerVis}
+            onChange={setLayerVis}
+            className={`absolute right-3 top-[10.5rem] ${panelBird && !detailCollapsed ? "hidden md:block" : ""}`}
+          />
         )}
 
         {/* 管理員剛審核通過新回報時，全站頂部即時滑入通知 */}
@@ -644,9 +767,9 @@ export default function App() {
             className={`absolute inset-x-3 md:inset-x-auto md:bottom-auto md:left-3 md:top-14 md:w-80 ${
               panelBird
                 ? detailCollapsed
-                  ? "bottom-16 md:block"
+                  ? "bottom-[7.5rem] md:block"
                   : "hidden md:block"
-                : "bottom-3"
+                : "bottom-[4.25rem]"
             }`}
           />
         )}
@@ -680,13 +803,13 @@ export default function App() {
         {!busy && (
           <LiveReportsCard
             reports={reports}
+            inatLive={inatLive}
             onFocusReport={(r) => setFocusedReport((prev) => ({ report: r, seq: (prev?.seq ?? 0) + 1 }))}
+            onFocusInat={(item) => setFocusedInat((prev) => ({ item, seq: (prev?.seq ?? 0) + 1 }))}
             onToggleLike={handleToggleLike}
-            className={`absolute bottom-3 right-3 md:bottom-auto md:right-14 md:top-3 ${
+            className={`absolute bottom-[4.25rem] right-3 md:bottom-auto md:right-14 md:top-3 ${
               panelBird ? "hidden md:block" : ""
             }`}
-            inatLive={inatLive}
-            onFocusInat={(item) => setFocusedInat((prev) => ({ item, seq: (prev?.seq ?? 0) + 1 }))}
           />
         )}
 

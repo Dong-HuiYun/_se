@@ -16,6 +16,7 @@ import {
 } from "@kinmen/shared";
 import { mediaUrl } from "../../api/client";
 import { BirdLayer } from "../three/BirdLayer";
+import type { LayerVisibility } from "./MapLayersControl";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 const HOME = { center: [118.36, 24.45] as [number, number], zoom: 11.2, pitch: 40 };
@@ -33,6 +34,7 @@ const ECO_LAYER = "eco-alerts-circle";
 const ECO_LABEL_LAYER = "eco-alerts-label";
 const JUMP_ROUTE_SOURCE = "jump-route";
 const JUMP_ROUTE_LAYER = "jump-route-line";
+const DEFAULT_VIS: LayerVisibility = { heat: true, reports: true, inat: true, eco: true, birds3d: true };
 
 function kmDistance(a: LatLng, b: LatLng) {
   const R = 6371;
@@ -330,10 +332,11 @@ interface Props {
   jumpTarget?: { lat: number; lng: number; label: string; note?: string; birdSlug?: string | null; seq: number } | null;
   userLocation?: LatLng | null;
   onClearJump?: () => void;
+  layerVis?: LayerVisibility;
 }
 
 export default function KinmenMap({
-  birds, sightings, reports, observations, filterSlug, selectedSightingId, onPick, pickMode, pickedCoords, onMapPick, filterMonth, routeCoords, focusedReport, focusedInat, inatLive, onToggleReportLike, onOpenReportDetail, timeOfDay, ecoAlerts, jumpTarget, userLocation, onClearJump
+  birds, sightings, reports, observations, filterSlug, selectedSightingId, onPick, pickMode, pickedCoords, onMapPick, filterMonth, routeCoords, focusedReport, focusedInat, inatLive, onToggleReportLike, onOpenReportDetail, timeOfDay, ecoAlerts, jumpTarget, userLocation, onClearJump, layerVis
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -357,7 +360,8 @@ export default function KinmenMap({
   const jumpMarkerRef = useRef<maplibregl.Marker | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const onClearJumpRef = useRef(onClearJump);
-
+  const visRef = useRef(layerVis ?? DEFAULT_VIS);
+  visRef.current = layerVis ?? DEFAULT_VIS;
   onPickRef.current = onPick;
   onMapPickRef.current = onMapPick;
   pickModeRef.current = pickMode;
@@ -371,6 +375,17 @@ export default function KinmenMap({
   onOpenDetailRef.current = onOpenReportDetail;
   onClearJumpRef.current = onClearJump;
 
+  const applyVis = (map: maplibregl.Map, v: LayerVisibility) => {
+    const setVis = (id: string, show: boolean) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", show ? "visible" : "none");
+    };
+    setVis(HEAT_LAYER, v.heat);
+    setVis(REPORT_LAYER, v.reports);
+    setVis(INAT_LAYER, v.inat);
+    setVis(ECO_LAYER, v.eco);
+    setVis(ECO_LABEL_LAYER, v.eco);
+    layerRef.current?.setVisible(v.birds3d);
+  };
   // 初始化地圖（只一次）
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -414,6 +429,7 @@ export default function KinmenMap({
           "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.9, 17, 0.35],
         },
       });
+      
       const initialFilter = heatFilter(obsRef.current, filterRef.current, monthRef.current);
       if (initialFilter) map.setFilter(HEAT_LAYER, initialFilter);
 
@@ -500,6 +516,7 @@ export default function KinmenMap({
         },
       });
       map.addLayer(layer);
+      applyVis(map, visRef.current);
     });
 
     map.on("click", (e) => {
@@ -699,6 +716,10 @@ export default function KinmenMap({
     map.easeTo({ center: [item.lng, item.lat], zoom: Math.max(map.getZoom(), 14.5), duration: 800 });
     openInatPopup(map, [item.lng, item.lat], item, reportPopupRef);
   }, [focusedInat]);
+
+  useEffect(() => {
+    if (mapRef.current && layerVis) applyVis(mapRef.current, layerVis);
+  }, [layerVis]);
 
   useEffect(() => {
     const src = mapRef.current?.getSource(INAT_SOURCE) as GeoJSONSource | undefined;

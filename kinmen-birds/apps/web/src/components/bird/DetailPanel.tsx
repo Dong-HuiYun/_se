@@ -40,7 +40,7 @@ export default function DetailPanel({
     : undefined;
   if (collapsed) {
     return (
-      <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 rounded-t-2xl border-t border-slate-700/80 bg-slate-900/95 px-3 py-2.5 text-slate-100 shadow-2xl backdrop-blur md:inset-x-auto md:bottom-3 md:left-3 md:w-96 md:rounded-xl md:border-t-0">
+      <div className="absolute inset-x-2 bottom-[3.75rem] z-20 flex items-center justify-between gap-2 rounded-xl border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-slate-100 shadow-2xl backdrop-blur md:inset-x-auto md:bottom-3 md:left-3 md:w-96 md:border-0">
         <button type="button" onClick={() => onCollapsedChange(false)} className="min-w-0 flex-1 text-left">
           <div className="truncate text-sm font-bold">🐦 {bird.nameZh}</div>
           <div className="truncate text-[11px] text-slate-400">

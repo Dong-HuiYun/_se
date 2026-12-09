@@ -31,7 +31,8 @@ export class BirdLayer implements CustomLayerInterface {
   private selectedId: number | null = null;
   private origin = MercatorCoordinate.fromLngLat(ORIGIN_LNGLAT, 0);
   private unit = this.origin.meterInMercatorCoordinateUnits();
-
+  private visible = true;
+  
   constructor() {
     this.scene.add(this.ambient);
     this.sun.position.set(-1, -1.5, 2.5);
@@ -92,8 +93,13 @@ export class BirdLayer implements CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  setVisible(v: boolean) {
+    this.visible = v;
+    this.map?.triggerRepaint();
+  }
+
   pick(point: { x: number; y: number }): SightingDto | null {
-    if (!this.map) return null;
+    if (!this.map || !this.visible) return null;
     let best: SightingDto | null = null;
     let bestD = Infinity;
     for (const p of placeSightings(this.sightings, this.map.getZoom())) {
@@ -120,8 +126,7 @@ export class BirdLayer implements CustomLayerInterface {
   }
 
   render(_gl: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
-    if (!this.map || !this.renderer) return;
-
+    if (!this.map || !this.renderer || !this.visible) return;
     const t = performance.now() / 1000;
     const placed = placeSightings(this.sightings, this.map.getZoom());
 
