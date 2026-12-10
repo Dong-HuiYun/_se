@@ -896,11 +896,41 @@
     const GITHUB_REPO = "_se";
     const DEFAULT_BRANCH = "main";
 
+    // =========================================================
+    // 1. 希望忽略、不要在首頁顯示的資料夾或檔案名稱
+    //    （以後想隱藏哪個資料夾，直接把名字加在這裡面即可！）
+    // =========================================================
     const IGNORED_NAMES = new Set([
       ".wrangler", ".DS_Store", ".gitignore", ".nojekyll",
-      "LICENSE", "wrangler.jsonc", "index.html", "images"
+      "LICENSE", "wrangler.jsonc", "index.html", "images",
+      "pdf-tool" // 已直接關聯到「習題3」，隱藏避免重複顯示一張卡片
+      // "Docker", // 範例：如果想隱藏 Docker 資料夾，把前面的 // 刪掉即可
     ]);
 
+    // =========================================================
+    // 2. 自訂專案排序順序（越上面的排越前面；沒列到的會自動排在最後）
+    //    想調整誰先誰後，只要上下移動這幾行的位置就好！
+    // =========================================================
+    const PROJECT_ORDER = [
+      "kinmen-birds",
+      "talk-to-db",
+      "習題1",
+      "習題2",
+      "習題3",
+      "習題4",
+      "Week6",
+      "Week7",
+      "Week8",
+      "Week9",
+      "Week10",
+      "Week12",
+      "Week13",
+      "Docker"
+    ];
+
+    // =========================================================
+    // 3. 各專案詳細介紹與特殊設定（如關聯 demoPath、本機 Docker 標記）
+    // =========================================================
     const CUSTOM_PROJECTS = {
       "kinmen-birds": {
         title: "金門鳥類主題專案 · Kinmen Birds",
@@ -912,24 +942,27 @@
         desc: "讓使用者用中文或英文直接提問，自動完成端到端資料查詢與分析。",
         tags: ["AI Agent", "Database", "NLP"]
       },
-      "Week13": { title: "Week 13 · 課程實作", desc: "第十三週現代軟體工程專案實作。", tags: ["Week 13"] },
-      "Week12": { title: "Week 12 · 課程實作", desc: "第十二週現代軟體工程專案實作。", tags: ["Week 12"] },
-      "Week10": { title: "Week 10 · 課程實作", desc: "第十週現代軟體工程專案實作。", tags: ["Week 10"] },
-      "Week9": {
-        title: "Week 9 · Cloudflare Workers 架站",
-        desc: "將網站應用部署至 Cloudflare Workers 與自訂網域的實戰練習。",
-        tags: ["Cloudflare", "Workers"],
-        externalDemo: { label: "☁️ 開啟 Cloudflare 網站", url: "https://se.donghuiyun446.workers.dev/" }
+      "習題1": {
+        title: "習題 1 · Python 版 curl 工具",
+        desc: "僅使用 Python 標準函式庫實作的 HTTP 請求與計時測試工具。",
+        tags: ["Python", "HTTP", "CLI"]
       },
-      "Week8": {
-        title: "Week 8 · 商業數據問答代理",
-        desc: "自然語言數據分析代理，支援本地部署模型以確保商業資料安全。",
-        tags: ["AI Studio", "Data Agent"]
+      "習題2": {
+        title: "習題 2 · 金門大學校務系統模擬",
+        desc: "包含選課、停修、請假、成績查詢與密碼安全機制的模擬校務系統。",
+        tags: ["Web App", "Security"]
       },
-      "Week7": {
-        title: "Week 7 · 網站三大測試實戰",
-        desc: "針對校務系統與臺北旅館預訂網頁進行單元測試、系統測試與 Playwright E2E 測試。",
-        tags: ["Playwright", "Testing", "E2E"]
+      "習題3": {
+        title: "習題 3 · 本地端 PDF 操作工具",
+        desc: "免上傳雲端、保護隱私的 PDF 合併與刪除頁數實用工具。",
+        tags: ["PDF Tool", "Privacy"],
+        demoPath: "pdf-tool/index.html",
+        demoLabel: "📄 開啟 PDF 工具"
+      },
+      "習題4": {
+        title: "習題 4 · Git Flow 與 GitHub Flow",
+        desc: "熟悉分支管理、合併、Fork 與 Pull Request 協作流程。",
+        tags: ["Git", "Workflow"]
       },
       "Week6": {
         title: "Week 6 · Docker 與微服務系統",
@@ -938,30 +971,29 @@
         customBadge: "🐳 本機 Docker 架構",
         isLocalService: true
       },
+      "Week7": {
+        title: "Week 7 · 網站三大測試實戰",
+        desc: "針對校務系統與臺北旅館預訂網頁進行單元測試、系統測試與 Playwright E2E 測試。",
+        tags: ["Playwright", "Testing", "E2E"]
+      },
+      "Week8": {
+        title: "Week 8 · 商業數據問答代理",
+        desc: "自然語言數據分析代理，支援本地部署模型以確保商業資料安全。",
+        tags: ["AI Studio", "Data Agent"]
+      },
+      "Week9": {
+        title: "Week 9 · Cloudflare Workers 架站",
+        desc: "將網站應用部署至 Cloudflare Workers 與自訂網域的實戰練習。",
+        tags: ["Cloudflare", "Workers"],
+        externalDemo: { label: "☁️ 開啟 Cloudflare 網站", url: "https://se.donghuiyun446.workers.dev/" }
+      },
+      "Week10": { title: "Week 10 · 課程實作", desc: "第十週現代軟體工程專案實作。", tags: ["Week 10"] },
+      "Week12": { title: "Week 12 · 課程實作", desc: "第十二週現代軟體工程專案實作。", tags: ["Week 12"] },
+      "Week13": { title: "Week 13 · 課程實作", desc: "第十三週現代軟體工程專案實作。", tags: ["Week 13"] },
       "Docker": {
         title: "Docker 容器化練習",
         desc: "Docker 映像檔、腳本自動化部署與環境建置紀錄。",
         tags: ["Docker", "DevOps"]
-      },
-      "習題4": {
-        title: "習題 4 · Git Flow 與 GitHub Flow",
-        desc: "熟悉分支管理、合併、Fork 與 Pull Request 協作流程。",
-        tags: ["Git", "Workflow"]
-      },
-      "習題3": {
-        title: "習題 3 · 本地端 PDF 操作工具",
-        desc: "免上傳雲端、保護隱私的 PDF 合併與刪除頁數實用工具。",
-        tags: ["PDF Tool", "Privacy"]
-      },
-      "習題2": {
-        title: "習題 2 · 金門大學校務系統模擬",
-        desc: "包含選課、停修、請假、成績查詢與密碼安全機制的模擬校務系統。",
-        tags: ["Web App", "Security"]
-      },
-      "習題1": {
-        title: "習題 1 · Python 版 curl 工具",
-        desc: "僅使用 Python 標準函式庫實作的 HTTP 請求與計時測試工具。",
-        tags: ["Python", "HTTP", "CLI"]
       }
     };
 
@@ -1160,7 +1192,7 @@
     }
 
     async function fetchWithCache(url) {
-      const cacheKey = "gh_v3_" + url;
+      const cacheKey = "gh_v4_" + url;
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
@@ -1201,7 +1233,15 @@
           const custom = CUSTOM_PROJECTS[item.path] || {};
 
           let htmlFiles = [];
-          if (isDir) {
+          if (custom.demoPath) {
+            // 如果有指定外部資料夾的成品網頁（例如 習題3 -> pdf-tool/index.html）
+            htmlFiles = [{
+              path: custom.demoPath,
+              label: custom.demoLabel || "開啟網頁",
+              hasCustomLabel: Boolean(custom.demoLabel),
+              url: buildPagesUrl(custom.demoPath)
+            }];
+          } else if (isDir) {
             htmlFiles = allHtmlBlobs
               .filter(b => b.path.startsWith(item.path + "/"))
               .map(b => {
@@ -1209,6 +1249,7 @@
                 return {
                   path: b.path,
                   label: subPath.toLowerCase() === "index.html" ? "開啟網頁" : subPath,
+                  hasCustomLabel: false,
                   url: buildPagesUrl(b.path)
                 };
               })
@@ -1222,6 +1263,7 @@
             htmlFiles = [{
               path: item.path,
               label: "開啟網頁",
+              hasCustomLabel: false,
               url: buildPagesUrl(item.path)
             }];
           }
@@ -1246,18 +1288,23 @@
           };
         });
 
+        // 依照 PROJECT_ORDER 陣列嚴格排序；沒列在裡面的新資料夾排在後面
         projectsData.sort((a, b) => {
-          if (a.hasLiveDemo !== b.hasLiveDemo) return a.hasLiveDemo ? -1 : 1;
+          const idxA = PROJECT_ORDER.indexOf(a.name);
+          const idxB = PROJECT_ORDER.indexOf(b.name);
+          const rankA = idxA === -1 ? 9999 : idxA;
+          const rankB = idxB === -1 ? 9999 : idxB;
+          if (rankA !== rankB) return rankA - rankB;
           if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
           return a.name.localeCompare(b.name, "zh-Hant");
         });
 
-        const htmlTotalCount = allHtmlBlobs.filter(b => b.path !== "index.html").length;
+        const liveProjectCount = projectsData.filter(p => p.hasLiveDemo).length;
         const updatedDate = new Date(repoInfo.updated_at).toLocaleDateString("zh-TW");
 
         metaPills.innerHTML = `
           <span class="meta-pill">📁 ${projectsData.length} 個收錄項目</span>
-          <span class="meta-pill">🌐 ${htmlTotalCount} 個可開啟 .html</span>
+          <span class="meta-pill">🌐 ${liveProjectCount} 個線上網頁作品</span>
           <span class="meta-pill">💻 ${escapeHTML(repoInfo.language || "Mixed")}</span>
           <span class="meta-pill">🕒 ${updatedDate}</span>
         `;
@@ -1300,7 +1347,9 @@
         if (proj.htmlFiles.length > 0 || proj.externalDemo) {
           const fileBtns = proj.htmlFiles.slice(0, 3).map((hf, hfIdx) => {
             const btnClass = proj.isLocalService ? "btn-ghost" : "btn-live";
-            const btnLabel = proj.isLocalService ? "🎨 預覽前端外觀" : "🌐 " + escapeHTML(hf.label);
+            const btnLabel = proj.isLocalService
+              ? "🎨 預覽前端外觀"
+              : (hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.label));
             const previewLabel = proj.isLocalService ? "看排版" : "站內預覽";
             const previewBtn = hfIdx === 0
               ? `<button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}" title="不用離開首頁直接預覽畫面">👁️ ${previewLabel}</button>`
