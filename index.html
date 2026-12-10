@@ -677,9 +677,9 @@
     .detail-modal-card {
       background: var(--card-bg);
       border-radius: 24px;
-      max-width: 720px;
+      max-width: 780px;
       width: 100%;
-      max-height: 85vh;
+      max-height: 86vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -737,19 +737,161 @@
       font-family: 'JetBrains Mono', monospace;
       color: var(--text-main);
       text-decoration: none;
+      cursor: pointer;
     }
     .file-chip:hover { border-color: var(--coral-feet); }
+    .file-chip.md-chip {
+      background: var(--coral-soft);
+      color: var(--coral-feet);
+      font-weight: 700;
+    }
 
-    .readme-box {
+    .code-box {
       background: var(--bg-soft);
       border-radius: 16px;
       padding: 1.15rem;
       border: 1px solid var(--border-soft);
       white-space: pre-wrap;
       color: var(--text-main);
-      font-size: 0.88rem;
-      line-height: 1.7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      line-height: 1.65;
       overflow-x: auto;
+    }
+
+    /* =========================================
+       Markdown 渲染排版樣式（支援標題、表格、圖片、程式碼）
+       ========================================= */
+    .markdown-body {
+      background: var(--bg-soft);
+      border-radius: 16px;
+      padding: 1.35rem 1.5rem;
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      font-size: 0.94rem;
+      line-height: 1.75;
+      overflow-x: auto;
+    }
+
+    .markdown-body > *:first-child { margin-top: 0; }
+    .markdown-body > *:last-child { margin-bottom: 0; }
+
+    .markdown-body h1,
+    .markdown-body h2,
+    .markdown-body h3,
+    .markdown-body h4 {
+      margin: 1.25rem 0 0.6rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+    .markdown-body h1 {
+      font-size: 1.45rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 2px solid var(--dove-mauve);
+    }
+    .markdown-body h2 {
+      font-size: 1.22rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px dashed var(--border-soft);
+    }
+    .markdown-body h3 { font-size: 1.06rem; color: var(--coral-feet); }
+
+    .markdown-body p { margin: 0.65rem 0; }
+
+    .markdown-body ul,
+    .markdown-body ol {
+      margin: 0.6rem 0;
+      padding-left: 1.5rem;
+    }
+    .markdown-body li { margin: 0.3rem 0; }
+
+    .markdown-body a {
+      color: var(--coral-feet);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .markdown-body blockquote {
+      margin: 0.85rem 0;
+      padding: 0.55rem 1rem;
+      border-left: 4px solid var(--coral-feet);
+      background: var(--card-bg);
+      border-radius: 0 12px 12px 0;
+      color: var(--text-muted);
+    }
+
+    .markdown-body code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84em;
+      background: var(--card-bg);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .markdown-body pre {
+      margin: 0.85rem 0;
+      padding: 1rem 1.1rem;
+      background: #231F20;
+      color: #FAF6F2;
+      border-radius: 12px;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+    .markdown-body pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: 0.83rem;
+    }
+
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      background: var(--card-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      display: block;
+      overflow-x: auto;
+      font-size: 0.88rem;
+    }
+    .markdown-body th,
+    .markdown-body td {
+      border: 1px solid var(--border-soft);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .markdown-body th {
+      background: var(--dove-mauve);
+      color: #2B2627;
+      font-weight: 700;
+    }
+    [data-theme="dark"] .markdown-body th {
+      background: #3B3032;
+      color: #FAF6F2;
+    }
+    .markdown-body tr:nth-child(even) td {
+      background: rgba(142, 127, 119, 0.06);
+    }
+
+    .markdown-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      margin: 0.75rem 0;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      display: block;
+    }
+
+    .markdown-body hr {
+      border: none;
+      border-top: 1px dashed var(--border-soft);
+      margin: 1.2rem 0;
     }
 
     footer {
@@ -763,6 +905,7 @@
       .hero { grid-template-columns: 1fr; padding: 1.7rem 1.3rem; }
       .hero-dove-stage { order: -1; }
       .search-box { flex: 1 1 100%; }
+      .markdown-body { padding: 1rem; }
     }
   </style>
 </head>
@@ -866,7 +1009,7 @@
     </div>
   </div>
 
-  <!-- 彈出：資料夾與 README 詳情 -->
+  <!-- 彈出：資料夾與 Markdown 預覽詳情 -->
   <div class="dove-popup-backdrop" id="detail-modal" onclick="handleBackdropClick(event, 'detail-modal')">
     <div class="detail-modal-card">
       <div class="detail-header">
@@ -890,6 +1033,10 @@
       <iframe id="preview-iframe" class="preview-iframe" title="專案網頁預覽"></iframe>
     </div>
   </div>
+
+  <!-- Markdown 解析與安全過濾套件 -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
 
   <script>
     const GITHUB_USER = "Dong-HuiYun";
@@ -937,9 +1084,7 @@
           { label: "🐦 一般使用者網站", url: "https://kinmen-birds.pages.dev/" },
           { label: "🛠️ 管理者後台", url: "https://kinmen-birds.pages.dev/#admin" }
         ],
-        // 註：未來你在 kinmen-birds 資料夾新增介紹用法的 .html 後，程式會自動偵測並顯示第三個按鈕！
-        // 如果資料夾裡本來就有給 Cloudflare 用的 index.html 不想被掃描出來，可以取消下面這行的註解：
-        // excludeHtmlIncludes: ["kinmen-birds/index.html"]
+        // 排除原本前端原始碼與資料地圖；以後放進 kinmen-birds 的介紹用 .html 會自動出現！
         excludeHtmlIncludes: ["apps/web/index.html", "bird_data/kinmen_map.html"]
       },
       "talk-to-db": {
@@ -981,7 +1126,6 @@
         desc: "針對臺北旅遊旅館網頁與校務系統進行單元測試、系統測試與 Playwright E2E 測試，含完整互動測試報告。",
         tags: ["Playwright", "Testing", "E2E"],
         maxButtons: 6,
-        // 只顯示你指定的 4 個網頁：臺北旅遊網頁、校務系統、與兩份 Playwright 測試報告
         curatedHtmls: [
           {
             label: "🏨 臺北旅遊網頁",
@@ -1103,7 +1247,7 @@
     const doveDialogues = [
       "咕～咕咕！點卡片上的綠色按鈕就能直接打開該專案的網頁喔！",
       "今天也有乖乖寫程式嗎？試試右上角的夜間棲息模式吧咕 🌙",
-      "我脖子上的珍珠項鍊是不是很像網頁上面的飾帶呢？⚫⚪",
+      "現在點開 README.md 可以直接看漂亮的表格和圖片預覽囉！",
       "點「挑個網頁逛逛」，我可以隨機幫你開一個 .html 作品！",
       "給一點小米 🌾，我就祝你寫出來的網站永遠不會 404！"
     ];
@@ -1220,8 +1364,63 @@
       return `./${encoded}`;
     }
 
+    // =========================================================
+    // Markdown 渲染引擎（支援 GFM 表格、圖片相對路徑自動修正）
+    // =========================================================
+    function renderMarkdown(mdText, folderPath) {
+      if (typeof marked === "undefined" || typeof DOMPurify === "undefined") {
+        return `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHTML(mdText)}</pre>`;
+      }
+
+      const rawHtml = marked.parse(mdText, { gfm: true, breaks: false });
+      const cleanHtml = DOMPurify.sanitize(rawHtml);
+
+      const temp = document.createElement("div");
+      temp.innerHTML = cleanHtml;
+
+      const baseFolderPrefix = folderPath
+        ? folderPath.split("/").map(encodeURIComponent).join("/") + "/"
+        : "";
+      const rawBase = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${baseFolderPrefix}`;
+      const repoRootRaw = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/`;
+      const ghBlobBase = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/blob/${DEFAULT_BRANCH}/${baseFolderPrefix}`;
+      const ghRootBlob = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/blob/${DEFAULT_BRANCH}/`;
+
+      temp.querySelectorAll("img").forEach(img => {
+        const src = img.getAttribute("src");
+        if (!src) return;
+        if (!/^(https?:|data:)/i.test(src)) {
+          try {
+            img.src = src.startsWith("/")
+              ? new URL(src.slice(1), repoRootRaw).href
+              : new URL(src, rawBase).href;
+          } catch (e) {}
+        }
+        img.loading = "lazy";
+      });
+
+      temp.querySelectorAll("a").forEach(a => {
+        const href = a.getAttribute("href");
+        if (!href) return;
+        if (!href.startsWith("#") && !/^(https?:|mailto:)/i.test(href)) {
+          try {
+            const resolved = href.startsWith("/")
+              ? new URL(href.slice(1), ghRootBlob).href
+              : new URL(href, ghBlobBase).href;
+            a.setAttribute("href", resolved);
+          } catch (e) {}
+        }
+        if (!href.startsWith("#")) {
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener");
+        }
+      });
+
+      return temp.innerHTML;
+    }
+
     async function fetchWithCache(url) {
-      const cacheKey = "gh_v5_" + url;
+      const cacheKey = "gh_v6_" + url;
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
@@ -1475,9 +1674,33 @@
       }).join("");
     }
 
+    async function loadMarkdownIntoModal(mdUrl, mdName, folderName) {
+      const titleEl = document.getElementById("md-preview-title");
+      const boxEl = document.getElementById("md-preview-container");
+      if (!boxEl) return;
+
+      if (titleEl) titleEl.textContent = `📖 ${mdName} 預覽：`;
+      boxEl.innerHTML = `<p style="color: var(--text-muted);">🕊️ 正在載入 ${escapeHTML(mdName)} ...</p>`;
+
+      try {
+        const res = await fetch(mdUrl);
+        if (!res.ok) throw new Error("無法讀取檔案");
+        const text = await res.text();
+        boxEl.innerHTML = renderMarkdown(text, folderName);
+      } catch (err) {
+        boxEl.innerHTML = `<p>讀取 ${escapeHTML(mdName)} 失敗，請直接前往 GitHub 查看。</p>`;
+      }
+    }
+
     function handlePreviewOrDetailClick(e) {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
+
+      if (btn.dataset.action === "preview-md") {
+        loadMarkdownIntoModal(btn.dataset.url, btn.dataset.name, btn.dataset.folder);
+        return;
+      }
+
       const idx = Number(btn.dataset.idx);
       const proj = projectsData[idx];
       if (!proj) return;
@@ -1535,7 +1758,7 @@
           const files = await fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
           const readmeFile = files.find(f => f.name.toLowerCase() === "readme.md");
 
-          let readmeText = "（這個資料夾內尚未建立 README.md，歡迎點擊下方按鈕前往 GitHub 查看程式碼）";
+          let readmeText = "（這個資料夾內尚未建立 `README.md`，歡迎點擊下方按鈕前往 GitHub 查看程式碼）";
           if (readmeFile && readmeFile.download_url) {
             const res = await fetch(readmeFile.download_url);
             if (res.ok) readmeText = await res.text();
@@ -1559,18 +1782,27 @@
             </div>
           ` : "";
 
+          const fileChipsHtml = files.map(f => {
+            if (f.type === "file" && f.name.toLowerCase().endsWith(".md") && f.download_url) {
+              return `
+                <button class="file-chip md-chip" data-action="preview-md" data-url="${escapeHTML(f.download_url)}" data-name="${escapeHTML(f.name)}" data-folder="${escapeHTML(proj.name)}" title="點擊在下方直接預覽此 Markdown">
+                  📖 ${escapeHTML(f.name)} (預覽)
+                </button>
+              `;
+            }
+            return `
+              <a class="file-chip" href="${escapeHTML(f.html_url)}" target="_blank" rel="noopener">
+                ${f.type === "dir" ? "📁" : "📄"} ${escapeHTML(f.name)}
+              </a>
+            `;
+          }).join("");
+
           bodyEl.innerHTML = `
             ${htmlSection}
-            <p style="font-weight:700; margin-bottom:0.55rem;">📂 目錄檔案（共 ${files.length} 項）：</p>
-            <div class="file-list">
-              ${files.map(f => `
-                <a class="file-chip" href="${escapeHTML(f.html_url)}" target="_blank" rel="noopener">
-                  ${f.type === "dir" ? "📁" : "📄"} ${escapeHTML(f.name)}
-                </a>
-              `).join("")}
-            </div>
-            <p style="font-weight:700; margin-bottom:0.55rem;">📖 README 說明：</p>
-            <div class="readme-box">${escapeHTML(readmeText)}</div>
+            <p style="font-weight:700; margin-bottom:0.55rem;">📂 目錄檔案（共 ${files.length} 項，點擊粉色 <code>.md</code> 標籤可直接預覽）：</p>
+            <div class="file-list">${fileChipsHtml}</div>
+            <p id="md-preview-title" style="font-weight:700; margin-bottom:0.55rem;">📖 ${readmeFile ? escapeHTML(readmeFile.name) : "README"} 預覽：</p>
+            <div id="md-preview-container" class="markdown-body">${renderMarkdown(readmeText, proj.name)}</div>
             <div style="margin-top: 1.1rem; text-align: right;">
               <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">在 GitHub 打開 ↗</a>
             </div>
@@ -1582,8 +1814,12 @@
             const res = await fetch(fileMeta.download_url);
             if (res.ok) preview = await res.text();
           }
+          const isMdFile = proj.name.toLowerCase().endsWith(".md");
           bodyEl.innerHTML = `
-            <div class="readme-box" style="font-family: 'JetBrains Mono', monospace; font-size: 0.83rem;">${escapeHTML(preview)}</div>
+            ${isMdFile
+              ? `<div class="markdown-body">${renderMarkdown(preview, "")}</div>`
+              : `<div class="code-box">${escapeHTML(preview)}</div>`
+            }
             <div style="margin-top: 1.1rem; text-align: right;">
               <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">前往 GitHub 查看 ↗</a>
             </div>
