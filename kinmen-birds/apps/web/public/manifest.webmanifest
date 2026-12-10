@@ -1,0 +1,15 @@
+{
+  "name": "金門鳥類生態互動地圖",
+  "short_name": "金門賞鳥地圖",
+  "description": "金門 34 種常見鳥類 3D 地圖、AI 辨識、即時鳥況與生態保育平台",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

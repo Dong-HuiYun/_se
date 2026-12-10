@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>金門鳥類生態互動地圖｜功能說明書與設計導覽</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --card-soft: #1e293b;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --sky: #38bdf8;
+      --rose: #fb7185;
+      --bird-accent: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at top right, #0b2926 0%, var(--bg) 45%);
+      color: var(--text);
+      line-height: 1.7;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ===== 鳥類桌寵群 ===== */
+    .bird-pets {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;   /* 容器不擋操作 */
+      z-index: 5;
+      overflow: hidden;
+    }
+    .bird-pet {
+      position: absolute;
+      font-size: 2.4rem;
+      filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.5));
+      animation: floatBird 18s infinite ease-in-out;
+      opacity: 0.85;
+      pointer-events: auto;   /* 鳥本身可點擊 */
+      cursor: pointer;
+      user-select: none;
+      will-change: transform;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      transition: transform 0.3s;
+    }
+    .bird-pet:nth-child(1) { top: 12%; left: 5%; animation-duration: 22s; animation-delay: 0s; font-size: 2.8rem; }
+    .bird-pet:nth-child(2) { top: 25%; left: 88%; animation-duration: 26s; animation-delay: -3s; font-size: 2.2rem; }
+    .bird-pet:nth-child(3) { top: 60%; left: 8%; animation-duration: 20s; animation-delay: -6s; font-size: 2rem; }
+    .bird-pet:nth-child(4) { top: 75%; left: 92%; animation-duration: 24s; animation-delay: -1s; font-size: 2.6rem; }
+    .bird-pet:nth-child(5) { top: 45%; left: 3%; animation-duration: 28s; animation-delay: -9s; font-size: 2rem; }
+    .bird-pet:nth-child(6) { top: 85%; left: 15%; animation-duration: 19s; animation-delay: -4s; font-size: 2.3rem; }
+    .bird-pet:nth-child(7) { top: 8%; left: 75%; animation-duration: 27s; animation-delay: -7s; font-size: 2rem; }
+    .bird-pet:nth-child(8) { top: 35%; left: 94%; animation-duration: 21s; animation-delay: -11s; font-size: 2.5rem; }
+
+    @keyframes floatBird {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      20% { transform: translate(30px, -25px) rotate(8deg) scale(1.1); }
+      40% { transform: translate(-20px, 15px) rotate(-6deg) scale(0.95); }
+      60% { transform: translate(25px, -10px) rotate(5deg) scale(1.05); }
+      80% { transform: translate(-15px, -20px) rotate(-4deg) scale(0.98); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+
+    /* 受擊動畫：往反方向彈開、縮小、旋轉，再彈回 */
+    .bird-pet.hit {
+      animation: hitReact 0.45s cubic-bezier(.2,.8,.3,1) forwards;
+    }
+    @keyframes hitReact {
+      0%   { transform: translate(0, 0) scale(1) rotate(0deg); }
+      25%  { transform: translate(-18px, 12px) scale(0.7) rotate(-12deg); opacity: 0.8; }
+      55%  { transform: translate(12px, -8px) scale(0.85) rotate(6deg); opacity: 0.95; }
+      80%  { transform: translate(-6px, 4px) scale(0.95) rotate(-2deg); }
+      100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ===== 導覽列 ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(2, 6, 23, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 16px; color: var(--emerald); display: flex; align-items: center; gap: 6px; }
+    .nav-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .cta-btn {
+      background: #10b981;
+      color: #022c22 !important;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; position: relative; z-index: 10; }
+
+    /* ===== Hero ===== */
+    .hero {
+      padding: 40px 28px;
+      border-radius: 24px;
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.92));
+      margin-bottom: 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "🦜";
+      position: absolute;
+      right: -10px;
+      bottom: -20px;
+      font-size: 8rem;
+      opacity: 0.08;
+      transform: rotate(-15deg);
+      pointer-events: none;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(26px, 4vw, 38px); line-height: 1.25; }
+    .hero p { margin: 0 0 22px; color: #cbd5e1; max-width: 760px; font-size: 15px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    .stat strong { display: block; font-size: 22px; color: var(--emerald); }
+    .stat span { font-size: 12px; color: var(--muted); }
+
+    /* ===== Section ===== */
+    section { margin-top: 52px; }
+    .sec-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-sub { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+
+    /* ===== 固定兩欄 grid（核心功能模組） ===== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 760px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .card:hover {
+      border-color: rgba(52, 211, 153, 0.4);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; color: #f8fafc; }
+    .card p, .card li { color: #cbd5e1; font-size: 14px; margin: 0; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+    .card li { margin-bottom: 6px; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .tag-emerald { background: rgba(52, 211, 153, 0.15); color: var(--emerald); }
+    .tag-amber { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+    .tag-sky { background: rgba(56, 189, 248, 0.15); color: var(--sky); }
+    .tag-rose { background: rgba(251, 113, 133, 0.15); color: var(--rose); }
+
+    /* ===== 圖片展示（其他圖固定高度、圖 1 自適應） ===== */
+    figure.shot {
+      margin: 16px 0 0;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    figure.shot img {
+      display: block;
+      width: 100%;
+      height: 260px;
+      object-fit: contain;
+      background: #060b19;
+      padding: 8px;
+      transition: transform 0.2s;
+    }
+    figure.shot img:hover {
+      transform: scale(1.02);
+    }
+
+    /* 圖 1 專用：依原始比例 1910×910 自適應寬度 */
+    figure.shot img.img-fluid {
+      height: auto;
+      aspect-ratio: 1910 / 910;
+      object-fit: cover;
+      padding: 0;
+      background: #060b19;
+    }
+
+    .placeholder {
+      display: none;
+      padding: 32px 20px;
+      text-align: center;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      margin: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      min-height: 180px;
+      align-items: center;
+      justify-content: center;
+    }
+    .placeholder.show { display: flex; flex-direction: column; }
+    .placeholder .fname {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--sky);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .placeholder p { font-size: 13px; color: #cbd5e1; margin: 4px 0 0; }
+    figcaption {
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* ===== 手機亮點清單 ===== */
+    .phone-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 760px) {
+      .phone-row { grid-template-columns: 1fr; }
+      .bird-pet { display: none; }
+    }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ===== 鳥類圖標列表 ===== */
+    .bird-icon-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 18px 0 8px;
+      padding: 12px 0;
+      border-top: 1px dashed var(--border);
+      border-bottom: 1px dashed var(--border);
+    }
+    .bird-icon-chip {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 4px 12px 4px 8px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #e2e8f0;
+      transition: all 0.2s;
+    }
+    .bird-icon-chip:hover {
+      background: rgba(52, 211, 153, 0.15);
+      border-color: var(--emerald);
+    }
+    .bird-icon-chip .emoji {
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+    .bird-icon-chip small {
+      color: var(--muted);
+      font-size: 10px;
+      margin-left: 2px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 鳥類桌寵（可點擊，有受擊動畫） -->
+<div class="bird-pets" aria-hidden="true">
+  <div class="bird-pet" title="戴勝">🦤</div>
+  <div class="bird-pet" title="栗喉蜂虎">🐦</div>
+  <div class="bird-pet" title="蒼鷺">🦩</div>
+  <div class="bird-pet" title="黑面琵鷺">🦢</div>
+  <div class="bird-pet" title="小鸊鷉">🦆</div>
+  <div class="bird-pet" title="家燕">🐦‍⬛</div>
+  <div class="bird-pet" title="玉頸鴉">🪶</div>
+  <div class="bird-pet" title="白胸翡翠">🦜</div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">🐦 金門鳥類生態互動地圖｜說明書</div>
+    <nav class="nav-links">
+      <a href="#sourcing">選材與資料</a>
+      <a href="#features">核心功能</a>
+      <a href="#mobile">手機版優勢</a>
+      <a class="cta-btn" href="/">前往體驗網站 →</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Hero 區塊 -->
+  <section class="hero" style="margin-top: 0;">
+    <span class="badge">✨ 網站使用指南與設計說明書</span>
+    <h1>把金門 34 種鳥類帶進 3D 地圖與掌上圖鑑</h1>
+    <p>
+      本專案結合 <strong>3D 地理資訊視覺化</strong>、<strong>AI 鳥類影像與文字雙模態辨識</strong>、<strong>即時氣象與社群互動</strong>，
+      讓使用者不論是在出發前認識金門鳥類，還是實際帶著手機到慈湖、太武山現場探索與回報，都能輕鬆上手。
+    </p>
+    <div class="stats">
+      <div class="stat"><strong>34 種</strong><span>金門高頻鳥種（各 ≥80 筆紀錄）</span></div>
+      <div class="stat"><strong>3D 互動</strong><span>專屬造型、餵食、體型 PK 與 AR 合照</span></div>
+      <div class="stat"><strong>雙模 AI</strong><span>拍照模型辨識＋Workers AI 特徵猜鳥</span></div>
+      <div class="stat"><strong>全端雲端</strong><span>Cloudflare Pages / Workers / D1 / R2 / DO</span></div>
+    </div>
+
+    <div class="bird-icon-cloud">
+      <span class="bird-icon-chip"><span class="emoji">🦤</span>戴勝</span>
+      <span class="bird-icon-chip"><span class="emoji">🐦</span>栗喉蜂虎</span>
+      <span class="bird-icon-chip"><span class="emoji">🦩</span>蒼鷺</span>
+      <span class="bird-icon-chip"><span class="emoji">🦢</span>黑面琵鷺</span>
+      <span class="bird-icon-chip"><span class="emoji">🦆</span>小鸊鷉</span>
+      <span class="bird-icon-chip"><span class="emoji">🐦‍⬛</span>家燕</span>
+      <span class="bird-icon-chip"><span class="emoji">🪶</span>玉頸鴉</span>
+      <span class="bird-icon-chip"><span class="emoji">🦜</span>白胸翡翠</span>
+      <span class="bird-icon-chip"><span class="emoji">🦅</span>魚鷹</span>
+      <span class="bird-icon-chip"><span class="emoji">🦉</span>褐翅鴉鵑</span>
+      <span class="bird-icon-chip"><span class="emoji">🕊️</span>珠頸斑鳩</span>
+      <span class="bird-icon-chip"><span class="emoji">🐧</span>冠鸊鷉</span>
+    </div>
+
+    <!-- 圖 1：自適應寬度（1910×910） -->
+    <figure class="shot">
+      <img src="guide-images/01-desktop-overview.png" alt="金門鳥類生態互動地圖首頁全貌"
+           class="img-fluid"
+           onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+      <div class="placeholder">
+        <div class="fname">📷 請放置：guide-images/01-desktop-overview.png</div>
+        <p><strong>建議截圖畫面：</strong>電腦版首頁全貌！左邊顯示鳥類圖鑑與護照進度，右邊地圖選中「戴勝」或「栗喉蜂虎」，同時看到熱力圖、3D 鳥模型與右下詳情卡片。</p>
+      </div>
+      <figcaption>圖 1：金門鳥類生態互動地圖主畫面（左欄圖鑑護照、右側熱力圖、3D 鳥類標記與時間軸）</figcaption>
+    </figure>
+  </section>
+
+  <!-- 一、選材與資料來源 -->
+  <section id="sourcing">
+    <h2 class="sec-title">📚 一、網頁選材與生態倫理設計</h2>
+    <p class="sec-sub">所有鳥種挑選、聲音圖片與氣象數據皆來自真實公開生態資料庫，並兼顧保育倫理。</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag tag-emerald">鳥種選材標準</span>
+        <h3>34 種金門代表鳥類</h3>
+        <p>
+          資料整理自 <strong>iNaturalist</strong> 金門地區（2003–2026 年）達「研究級（Research Grade）」之目擊紀錄，
+          精選累積觀察筆數達 <strong>80 筆以上</strong> 的 34 種鳥類（涵蓋留鳥、冬候鳥、夏候鳥與過境鳥），確保新手在金門實際走訪時真的看得到。
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag tag-sky">影音與授權規範</span>
+        <h3>CC 開放授權與真實鳥鳴</h3>
+        <p>
+          透過 iNaturalist API 篩選 Creative Commons 開放授權照片與真實野生鳥鳴（統一轉檔為 MP3 串流於 R2），
+          並在每筆圖片與音訊下方清楚標示原作者與授權來源（<code>image_credit</code> / <code>audio_credit</code>）。
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag tag-rose">保育座標倫理</span>
+        <h3>敏感鳥種位置保護</h3>
+        <p>
+          針對黑面琵鷺、黑鳶、玉頸鴉等在 iNaturalist 上受地理隱私保護（Obscured）的鳥種，
+          本站<strong>刻意不推算也不公開精確棲地座標</strong>，避免干擾珍貴野鳥棲息，僅保留季節月份統計與圖鑑介紹。
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 18px;">
+      <div class="card">
+        <span class="tag tag-amber">即時資料串接</span>
+        <h3>中央氣象署＋iNaturalist 自動同步</h3>
+        <ul>
+          <li><strong>金門即時氣象與日照</strong>：串接中央氣象署金門站（<code>467110</code>）觀測與金門每日日出日沒（含 Open-Meteo 保底），自動計算清晨、白天、黃昏鸕鷀歸巢或雨天避風建議。</li>
+          <li><strong>每 6 小時野外鳥訊同步</strong>：透過 Cloudflare Workers Cron Triggers 定時擷取金門近 30 天最新野生目擊，在地圖上以<strong>青藍色圓點</strong>呈現。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag tag-sky">圖層區分</span>
+        <h3>地圖標記一覽</h3>
+        <ul>
+          <li>🔥 <strong>綠～紅熱力圖</strong>：歷年研究級觀察密度（支援 1～12 月份滑桿輪播）。</li>
+          <li>🟠 <strong>橘黃色圓點</strong>：站內鳥友上傳且經管理員審核通過的現場照片回報。</li>
+          <li>🔵 <strong>青藍色圓點</strong>：iNaturalist 近 30 天金門真實鳥友目擊紀錄。</li>
+          <li>⚠️ <strong>紅橘色驚嘆號</strong>：經審核的非法鳥網、廢棄漁網、傷鳥或垃圾志工警戒點。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 二、核心功能導覽 -->
+  <section id="features">
+    <h2 class="sec-title">🎮 二、網站四大核心功能模組</h2>
+    <p class="sec-sub">從線上認識 3D 鳥、AI 辨識、遊戲互動到出門實地賞鳥與公民保育。</p>
+
+    <!-- 第一排：模組 A + B -->
+    <div class="grid-2">
+      <!-- 模組 A -->
+      <div class="card">
+        <span class="tag tag-amber">3D 互動與生態體驗</span>
+        <h3>1. 3D 鳥類模型、餵食與日夜光影</h3>
+        <ul>
+          <li><strong>點擊地圖 3D 鳥</strong>：鳥兒會振翅飛起盤旋一圈，同時播放牠的真實叫聲。</li>
+          <li><strong>近距離 3D 舞台</strong>：可 360° 旋轉，水鳥站在淺水蘆葦沙洲、陸鳥站在草地石頭旁；支援點頭／拍翅、撒下對應食物（小魚／小蟲／穀粒）看牠低頭啄食並冒出愛心粒子。</li>
+          <li><strong>日夜 4 種天色</strong>：依金門真實時間自動切換晨、晝、夕陽金光與星空夜晚，也可手動點切換鈕體驗。</li>
+        </ul>
+        <figure class="shot">
+          <img src="guide-images/02-3d-interact-feed.png" alt="3D 鳥類近距離互動與餵食畫面"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+          <div class="placeholder">
+            <div class="fname">📷 請放置：guide-images/02-3d-interact-feed.png</div>
+            <p><strong>建議截圖畫面：</strong>「✨ 近距離互動」視窗，建議切換成「🌇 夕」或「🌙 夜」，拍到小鳥正在啄食或頭頂冒出愛心，以及下方的第一人稱 AI 聊天框。</p>
+          </div>
+          <figcaption>圖 2：近距離 3D 互動舞台（餵食愛心特效、日夜光影切換與第一人稱對話）</figcaption>
+        </figure>
+      </div>
+
+      <!-- 模組 B -->
+      <div class="card">
+        <span class="tag tag-sky">尺寸比例與每日盲盒</span>
+        <h3>2. 真實體型 PK 擂台 &amp; 今日守護鳥</h3>
+        <ul>
+          <li><strong>📏 真實體型 PK 擂台</strong>：收錄全部 34 種鳥的真實公分體長，在中央放一支 <strong>15 公分智慧型手機</strong>當比例尺，直觀感受「95cm 蒼鷺 vs 10cm 叉尾太陽鳥」近 10 倍的體型反差。</li>
+          <li><strong>🎴 今日金門守護鳥</strong>：結合當天日期與金門天氣，每天可翻開一次專屬盲盒卡片，查看今日賞鳥宜忌、幸運熱點與一鍵聽鳥鳴。</li>
+        </ul>
+        <figure class="shot">
+          <img src="guide-images/03-size-pk.png" alt="真實體型 PK 擂台"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+          <div class="placeholder">
+            <div class="fname">📷 請放置：guide-images/03-size-pk.png</div>
+            <p><strong>建議截圖畫面：</strong>「📏 金門鳥類真實體型 PK 擂台」視窗，建議選「🤯 最大 vs 最小（蒼鷺 95cm vs 叉尾太陽鳥 10cm）」，清楚拍到中間 15cm 藍色手機比例尺。</p>
+          </div>
+          <figcaption>圖 3：3D 真實體型 PK 擂台（蒼鷺與叉尾太陽鳥對比 15cm 手機比例尺）</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- 第二排：模組 C + D -->
+    <div class="grid-2" style="margin-top: 18px;">
+      <!-- 模組 C -->
+      <div class="card">
+        <span class="tag tag-emerald">AI 影像辨識＋文字推論</span>
+        <h3>3. AI 拍鳥辨識、特徵猜鳥 &amp; 導覽對話</h3>
+        <ul>
+          <li><strong>📷 拍照 AI 辨識</strong>：照片先在瀏覽器壓縮並移除 EXIF 位置隱私後，送至 YOLOv8m + DINOv2 模型辨識 34 種鳥，並提供「一鍵帶入圖種與 GPS 座標」快速打卡。</li>
+          <li><strong>🔍 沒拍到照？特徵猜鳥</strong>：由 Cloudflare Workers AI 24 小時在線服務，輸入外觀或環境（如「水邊、粉紅色長腿」），立刻比對候選鳥種並可直接播叫聲確認。</li>
+          <li><strong>🤖 AI 導覽 &amp; 第一人稱聊天</strong>：嚴格依金門資料庫回答季節地點，並能結合科普知識用第一人稱陪聊。</li>
+        </ul>
+        <figure class="shot">
+          <img src="guide-images/04-ai-identify.png" alt="AI 鳥類辨識結果畫面"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+          <div class="placeholder">
+            <div class="fname">📷 請放置：guide-images/04-ai-identify.png</div>
+            <p><strong>建議截圖畫面：</strong>「📷 拍到鳥了？AI 幫你認」辨識成功畫面（左邊鳥照、右邊 3D 小鳥預覽、顯示「88% 是戴勝！」與底部打卡按鈕），或特徵猜鳥結果畫面。</p>
+          </div>
+          <figcaption>圖 4：AI 照片辨識結果與 3D 模型預覽（可直接一鍵帶入地圖打卡）</figcaption>
+        </figure>
+      </div>
+
+      <!-- 模組 D -->
+      <div class="card">
+        <span class="tag tag-rose">AR 合照明信片</span>
+        <h3>4. 透明去背 3D 鳥 AR 合照與金門郵戳</h3>
+        <ul>
+          <li><strong>三種製作模式</strong>：可存下 3D 生態舞台照、上傳相簿自拍／風景照合成，或直接打開手機前後鏡頭與去背 3D 小鳥即時 AR 合照（支援調整鳥的位置與大小）。</li>
+          <li><strong>定位專屬印章</strong>：經 GPS 驗證實際位於金門本島或烈嶼，自動蓋上紅色<strong>「金門到此一遊」</strong>復古郵戳與實地經緯度；其他地區則顯示專屬金門賞鳥宣傳邀請語。</li>
+        </ul>
+        <figure class="shot">
+          <img src="guide-images/05-ar-postcard.png" alt="金門到此一遊 3D 鳥明信片"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+          <div class="placeholder">
+            <div class="fname">📷 請放置：guide-images/05-ar-postcard.png</div>
+            <p><strong>建議截圖畫面：</strong>「📮 製作明信片／合照」預覽畫面，建議拍出有蓋上「金門到此一遊」紅色郵戳與實地座標、把 3D 鳥合成在風景／自拍照片上的效果！</p>
+          </div>
+          <figcaption>圖 5：AR 合照與「金門到此一遊」限定郵戳明信片工作室</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- 第三排：模組 E + F -->
+    <div class="grid-2" style="margin-top: 18px;">
+      <!-- 模組 E -->
+      <div class="card">
+        <span class="tag tag-sky">多人即時社群</span>
+        <h3>5. 現場彈幕、按讚評論、聽音挑戰賽</h3>
+        <ul>
+          <li><strong>💬 即時鳥況與彈幕</strong>：使用 Durable Objects WebSocket 即時推播，發送現場鳥況（可帶入當前定位）會在全站上方飄出彈幕，點擊即可在地圖畫出紅標記與路線導航過去。</li>
+          <li><strong>👏 回報互動與分享</strong>：橘點小彈窗右上角可直接按讚，點開詳情可下載原圖、複製專屬連結（<code>?report=ID</code>）以及留言回覆。</li>
+          <li><strong>🎧 聽音辨鳥 &amp; 🏆 護照海報</strong>：隨機 5 題聽鳥鳴測驗登上 D1 排行榜；互動與拍鳥會解鎖護照進度，一鍵匯出戰績海報 PNG。</li>
+        </ul>
+        <figure class="shot">
+          <img src="guide-images/07-community-danmaku.png" alt="即時彈幕與鳥友回報評論卡片"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+          <div class="placeholder">
+            <div class="fname">📷 請放置：guide-images/07-community-danmaku.png</div>
+            <p><strong>建議截圖畫面：</strong>點開橘色鳥友回報的社交互動卡片（有右上角 👏 按讚、照片與底下留言回覆區），或首頁上方正飄過彈幕與開啟「🔥 最新直擊」的畫面。</p>
+          </div>
+          <figcaption>圖 6：即時鳥況彈幕、鳥友現場直擊按讚與評論回覆互動</figcaption>
+        </figure>
+      </div>
+
+      <!-- 模組 F -->
+      <div class="card">
+        <span class="tag tag-rose">公民科學與保育</span>
+        <h3>6. 生態維護與鳥網／垃圾志工通報</h3>
+        <ul>
+          <li><strong>四大危機類型</strong>：支援通報「🕸️ 非法鳥網」、「🪢 廢棄漁網」、「🩹 受傷野鳥」與「🗑️ 棲地垃圾」，含 Turnstile 驗證與現場緊急聯絡 1999／救援協會提醒。</li>
+          <li><strong>審核與進度追蹤</strong>：須經 <code>#admin</code> 後台審核才會公開於地圖（避免誤報），並可由管理員更新「待志工處理 → 處理中 → 已清除結案」進度。</li>
+        </ul>
+        <figure class="shot">
+          <img src="guide-images/08-eco-alert.png" alt="生態維護通報與地圖警戒標記"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+          <div class="placeholder">
+            <div class="fname">📷 請放置：guide-images/08-eco-alert.png</div>
+            <p><strong>建議截圖畫面：</strong>「🛡️ 生態維護／危機通報」表單畫面，或是地圖上已經審核公開的紅色「!」警戒圓點與彈出說明卡片。</p>
+          </div>
+          <figcaption>圖 7：生態危機通報系統與地圖 ⚠️ 志工處理進度追蹤</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三、手機版設計優點與 PWA -->
+  <section id="mobile">
+    <h2 class="sec-title">📱 三、專為戶外實地賞鳥打造的手機版優勢</h2>
+    <p class="sec-sub">考量賞鳥人多半在戶外單手拿手機，手機介面從頭到尾依照原生 App 邏輯重新調校。</p>
+
+    <div class="phone-row">
+      <div class="card">
+        <ul>
+          <li><strong>👍 底部拇指工具列（Thumb Dock）</strong>：手機版將「圖鑑、認鳥、回報、探索、更多」收整到畫面最底部，上方 85% 全數留給金門地圖與天空，單手大拇指就能輕鬆切換全部功能。</li>
+          <li><strong>📄 Bottom Sheet 底部抽屜與一鍵收起</strong>：鳥類介紹與表單皆從底部彈出，上方永遠看得到地圖與座標標記；點擊<strong>「▾ 收起」</strong>或<strong>輕點地圖空白處</strong>就會縮成不擋路的迷你條，同時保有底部選單與月份滑桿。</li>
+          <li><strong>↩️ 支援手機系統返回鍵／側滑返回</strong>：內建自製 <code>useBackClose</code> 堆疊管理，安裝成 App 後按手機返回鍵會「逐層關閉最上層彈窗」，不再一按返回就誤退出整個程式！</li>
+          <li><strong>📲 可安裝為全螢幕 PWA App</strong>：支援 Android Chrome「安裝應用程式」與 iPhone Safari「加入主畫面」，打開後無瀏覽器網址列干擾，並對熱力圖資料做安全快取。</li>
+          <li><strong>🧭 實地路線＋免定位替代方案</strong>：內建 3 條經典賞鳥路線與 Google Maps 一鍵導航；即使拒絕 GPS 權限，也能清楚引導重開或直接點選金門 5 鄉鎮按鈕查詢附近鳥點。</li>
+        </ul>
+      </div>
+
+      <figure class="shot" style="margin-top: 0;">
+        <img src="guide-images/06-mobile-dock.png" alt="手機版全螢幕地圖與底部拇指工具列"
+             onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');" />
+        <div class="placeholder">
+          <div class="fname">📷 請放置：guide-images/06-mobile-dock.png</div>
+          <p><strong>建議截圖畫面：</strong>用手機直式截圖首頁或 PWA 全螢幕開啟的樣子！可拍到上方氣象膠囊、右上角可收合在線人數與圖例鈕、底部「全年熱度 / 最新直擊」以及最下排「圖鑑・認鳥・回報・探索・更多」工具列。</p>
+        </div>
+        <figcaption>圖 8：手機版 PWA 全螢幕介面與單手底部拇指工具列</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <footer>
+    🐦 金門鳥類生態互動地圖 ｜ 資料來源：iNaturalist 貢獻者 &amp; 中央氣象署 Open Data ｜ 部署於 Cloudflare
+  </footer>
+
+</main>
+
+<!-- 鳥類桌寵受擊互動 -->
+<script>
+  document.querySelectorAll('.bird-pet').forEach(bird => {
+    bird.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // 避免短時間內重複觸發
+      if (bird.classList.contains('hit')) return;
+
+      bird.classList.add('hit');
+
+      // 播放完移除 class，恢復原本漂浮動畫
+      bird.addEventListener('animationend', function onEnd() {
+        bird.classList.remove('hit');
+        bird.removeEventListener('animationend', onEnd);
+      });
+    });
+  });
+</script>
+</body>
+</html>
