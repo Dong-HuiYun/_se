@@ -1046,9 +1046,10 @@
       },
       "Week6": {
         title: "Week 6 · Docker 與微服務系統",
-        desc: "整合 Nginx、Node.js、Python、Rust、DB 與 RabbitMQ 的多容器架構。⚠️ GitHub Pages 僅能展示前端靜態介面，需於本機執行 docker compose up 才可連線各服務。",
+        desc: "整合 Nginx、Node.js、Python、Rust、DB 與 RabbitMQ 的多容器架構。需於本機執行 docker compose up 才可連線後端服務。",
         tags: ["Docker", "Microservice", "Linux"],
-        hideLiveBadge: true
+        customBadge: "本機 Docker 架構",
+        isLocalService: true
       },
       "Docker": {
         title: "Docker 容器化練習",
@@ -1355,7 +1356,8 @@
             }];
           }
           
-          const hasLiveDemo = !custom.hideLiveBadge && (htmlFiles.length > 0 || Boolean(custom.externalDemo));
+          const isLocalService = Boolean(custom.isLocalService);
+          const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || Boolean(custom.externalDemo));
 
           return {
             name: item.path,
@@ -1368,9 +1370,10 @@
             htmlFiles,
             externalDemo: custom.externalDemo || null,
             hasLiveDemo,
+            isLocalService,
+            customBadge: custom.customBadge || "",
             githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/${isDir ? "tree" : "blob"}/${DEFAULT_BRANCH}/${encodeURIComponent(item.path)}`
           };
-        });
 
         // 排序：有網頁畫面的放前面 > 資料夾 > 一般檔案
         projectsData.sort((a, b) => {
@@ -1455,6 +1458,7 @@
               <div class="card-top">
                 <div class="folder-icon">${proj.isDir ? "📁" : "📄"}</div>
                 <div class="badge-group">
+                  ${proj.customBadge ? `<span class="card-type-badge" style="background: var(--bg-soft); color: var(--dove-taupe-dark); border: 1px solid var(--border-soft);">${escapeHTML(proj.customBadge)}</span>` : ""}
                   ${proj.hasLiveDemo ? `<span class="card-type-badge live-badge"><span class="live-dot"></span>LIVE DEMO</span>` : ""}
                   <span class="card-type-badge">${proj.isDir ? "FOLDER" : "FILE"}</span>
                 </div>
@@ -1499,11 +1503,11 @@
       document.getElementById("preview-iframe").src = url;
       document.getElementById("preview-modal").classList.add("open");
     }
-
+    
     function openRandomDemo() {
-      const demos = projectsData.flatMap(p =>
-        p.htmlFiles.map(hf => ({ title: p.title, url: hf.url }))
-      );
+      const demos = projectsData
+        .filter(p => p.hasLiveDemo)
+        .flatMap(p => p.htmlFiles.map(hf => ({ title: p.title, url: hf.url })));
       if (demos.length === 0) {
         alert("目前還沒掃描到可用的 .html 網頁檔案，請稍候再試 🕊️");
         return;
