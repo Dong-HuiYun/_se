@@ -29,6 +29,9 @@ import LiveChatModal from "./components/community/LiveChatModal";
 import EcoReportModal from "./components/eco/EcoReportModal";
 import OnlineBadge from "./components/map/OnlineBadge";
 import MapLayersControl, { type LayerVisibility } from "./components/map/MapLayersControl";
+import SizeCompareModal from "./components/bird/SizeCompareModal";
+import DailyBirdModal from "./components/bird/DailyBirdModal";
+import { useBackClose } from "./lib/useBackClose";
 
 function liveWsUrl() {
   const apiBase = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "");
@@ -97,6 +100,8 @@ export default function App() {
   const [danmakus, setDanmakus] = useState<DanmakuItem[]>([]);
   const laneSeq = useRef(0);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [sizeOpen, setSizeOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
   const [jumpTarget, setJumpTarget] = useState<{
     lat: number;
     lng: number;
@@ -359,7 +364,9 @@ export default function App() {
     }
   };
 
-  const busy = reporting || asking || exploring || Boolean(quickModalTab) || quizOpen || ecoOpen || chatOpen;
+  const busy =
+  reporting || asking || exploring || Boolean(quickModalTab) ||
+  quizOpen || ecoOpen || chatOpen || sizeOpen || dailyOpen;
   const [showCaption, setShowCaption] = useState(false);
 
   const caption = !loaded
@@ -379,6 +386,30 @@ export default function App() {
     const timer = setTimeout(() => setShowCaption(false), 3500);
     return () => clearTimeout(timer);
   }, [caption]);
+
+  // ─── 手機返回鍵依開啟順序由上往下關閉視窗 ───
+  useBackClose(Boolean(panelBird) && !detailCollapsed, () => setDetailCollapsed(true));
+  useBackClose(mobileListOpen, () => setMobileListOpen(false));
+  useBackClose(moreOpen, () => setMoreOpen(false));
+  useBackClose(exploring, () => {
+    setExploring(false);
+    setReturnToExplore(false);
+  });
+  useBackClose(reporting, closeReport);
+  useBackClose(asking, () => setAsking(false));
+  useBackClose(Boolean(quickModalTab), () => setQuickModalTab(null));
+  useBackClose(quizOpen, () => setQuizOpen(false));
+  useBackClose(ecoOpen, () => {
+    setEcoOpen(false);
+    setPicking(false);
+    setCoords(null);
+  });
+  useBackClose(chatOpen, () => setChatOpen(false));
+  useBackClose(sizeOpen, () => setSizeOpen(false));
+  useBackClose(dailyOpen, () => setDailyOpen(false));
+  useBackClose(Boolean(activeReport), () => setActiveReportId(null));
+  useBackClose(interacting, () => setInteracting(false));
+  useBackClose(picking, () => setPicking(false));
 
   return (
     <div className="relative flex h-dvh bg-slate-950 text-slate-100">
@@ -560,6 +591,20 @@ export default function App() {
                   >
                     ⚠️ 生態通報
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMoreOpen(false); setReturnToExplore(false); setSizeOpen(true); }}
+                    className="rounded-lg px-3 py-2 text-left text-sky-300 hover:bg-slate-800"
+                  >
+                    📏 真實體型 PK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMoreOpen(false); setReturnToExplore(false); setDailyOpen(true); }}
+                    className="rounded-lg px-3 py-2 text-left text-amber-300 hover:bg-slate-800"
+                  >
+                    🎴 今日守護鳥
+                  </button>
                 </div>
               )}
             </div>
@@ -604,6 +649,20 @@ export default function App() {
                   className="rounded-xl bg-rose-700/90 py-2.5 text-white"
                 >
                   ⚠️ 生態通報
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreOpen(false); setReturnToExplore(false); setSizeOpen(true); }}
+                  className="rounded-xl bg-sky-700/90 py-2.5 text-white"
+                >
+                  📏 體型 PK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMoreOpen(false); setReturnToExplore(false); setDailyOpen(true); }}
+                  className="rounded-xl bg-amber-600/90 py-2.5 text-white"
+                >
+                  🎴 今日守護鳥
                 </button>
               </div>
             )}
@@ -900,6 +959,26 @@ export default function App() {
               setPicking(false);
               setCoords(null);
             }}
+          />
+        )}
+
+        {sizeOpen && <SizeCompareModal birds={birds} onClose={() => setSizeOpen(false)} />}
+
+        {dailyOpen && (
+          <DailyBirdModal
+            birds={birds}
+            sightings={sightings}
+            weather={weather}
+            onSelectOnMap={(slug) => {
+              setDailyOpen(false);
+              handleFilter(slug);
+            }}
+            onInteract={(slug) => {
+              setDailyOpen(false);
+              handleFilter(slug);
+              setInteracting(true);
+            }}
+            onClose={() => setDailyOpen(false)}
           />
         )}
       </main>

@@ -1,12 +1,54 @@
 import * as THREE from "three";
+import { buildSpottedDove } from "./spottedDove";
+import { buildLongTailedShrike } from "./longTailedShrike";
+import { buildOrientalMagpieRobin } from "./orientalMagpieRobin";
+import { buildOrientalMagpie } from "./orientalMagpie";
+import { buildCollaredCrow } from "./collaredCrow";
+import { buildWhiteThroatedKingfisher } from "./whiteThroatedKingfisher";
+import { buildBlueTailedBeeEater } from "./blueTailedBeeEater";
+import { buildLightVentedBulbul } from "./lightVentedBulbul";
+import { buildChineseBlackbird } from "./chineseBlackbird";
+import { buildGreatCormorant } from "./greatCormorant";
+import { buildGreaterCoucal } from "./greaterCoucal";
+import { buildChineseGrosbeak } from "./chineseGrosbeak";
+import { buildDaurianRedstart } from "./daurianRedstart";
+import { buildOsprey } from "./osprey";
+import { buildBlackKite } from "./blackKite";
+import { buildEurasianOystercatcher } from "./eurasianOystercatcher";
+import { buildLittleEgret } from "./littleEgret";
+import { buildWhiteWagtail } from "./whiteWagtail";
+import { buildRedCollaredDove } from "./redCollaredDove";
+import { buildEasternSpotBilledDuck } from "./easternSpotBilledDuck";
+import { buildForkTailedSunbird } from "./forkTailedSunbird";
+import { buildGreyHeron } from "./greyHeron";
+import { buildChinesePondHeron } from "./chinesePondHeron";
+import { buildBlackWingedStilt } from "./blackWingedStilt";
+import { buildPiedKingfisher } from "./piedKingfisher";
+import { buildBlueWhistlingThrush } from "./blueWhistlingThrush";
+import { buildEurasianTreeSparrow } from "./eurasianTreeSparrow";
+import { buildKentishPlover } from "./kentishPlover";
+import { buildGreatCrestedGrebe } from "./greatCrestedGrebe";
+import { buildBlackFacedSpoonbill } from "./blackFacedSpoonbill";
+import { buildLittleGrebe } from "./littleGrebe";
+import { buildBarnSwallow } from "./barnSwallow";
+import { buildEurasianHoopoe } from "./eurasianHoopoe";
+import { buildCrestedMyna } from "./crestedMyna";
 
 export type BirdAction = "idle" | "fly" | "nod" | "flap" | "peck";
+
+/** 有「收翅／展翅」兩組幾何的鳥（珠頸斑鳩、棕背伯勞、鵲鴝、喜鵲、玉頸鴉、白胸翡翠、栗喉蜂虎）；animateBird 會依動作切換顯示 */
+export interface WingPose {
+  folded: THREE.Object3D;
+  spread: THREE.Object3D;
+}
 
 export interface BirdRig {
   body: THREE.Group;
   head: THREE.Group;
   leftWing: THREE.Group;
   rightWing: THREE.Group;
+  leftPose?: WingPose;
+  rightPose?: WingPose;
 }
 
 interface Style {
@@ -263,6 +305,78 @@ export function buildBirdModel(slug: string, modelScale: number): THREE.Group {
   const root = new THREE.Group();
   root.userData.modelScale = modelScale;
 
+  // 珠頸斑鳩使用獨立的精細模型（spottedDove.ts）
+  if (slug === "spotted-dove") {
+    const { rig, hipZ } = buildSpottedDove(root);
+    root.userData.rig = rig;
+    root.userData.hipZ = hipZ;
+    return root;
+  }
+
+  // 棕背伯勞使用獨立的精細模型（longTailedShrike.ts）
+  if (slug === "long-tailed-shrike") {
+    const { rig, hipZ } = buildLongTailedShrike(root);
+    root.userData.rig = rig;
+    root.userData.hipZ = hipZ;
+    return root;
+  }
+
+  // 鵲鴝使用獨立的精細模型（orientalMagpieRobin.ts）
+  if (slug === "oriental-magpie-robin") {
+    const { rig, hipZ } = buildOrientalMagpieRobin(root);
+    root.userData.rig = rig;
+    root.userData.hipZ = hipZ;
+    return root;
+  }
+
+  // 喜鵲使用獨立的精細模型（orientalMagpie.ts）
+  if (slug === "oriental-magpie") {
+    const { rig, hipZ } = buildOrientalMagpie(root);
+    root.userData.rig = rig;
+    root.userData.hipZ = hipZ;
+    return root;
+  }
+
+  // 玉頸鴉／白胸翡翠／栗喉蜂虎使用獨立的精細模型
+  const detailed: Record<string, typeof buildCollaredCrow> = {
+    "collared-crow": buildCollaredCrow,
+    "white-throated-kingfisher": buildWhiteThroatedKingfisher,
+    "blue-tailed-bee-eater": buildBlueTailedBeeEater,
+    "light-vented-bulbul": buildLightVentedBulbul,
+    "chinese-blackbird": buildChineseBlackbird,
+    "great-cormorant": buildGreatCormorant,
+    "greater-coucal": buildGreaterCoucal,
+    "chinese-grosbeak": buildChineseGrosbeak,
+    "daurian-redstart": buildDaurianRedstart,
+    osprey: buildOsprey,
+    "black-kite": buildBlackKite,
+    "eurasian-oystercatcher": buildEurasianOystercatcher,
+    "little-egret": buildLittleEgret,
+    "white-wagtail": buildWhiteWagtail,
+    "red-collared-dove": buildRedCollaredDove,
+    "eastern-spot-billed-duck": buildEasternSpotBilledDuck,
+    "fork-tailed-sunbird": buildForkTailedSunbird,
+    "grey-heron": buildGreyHeron,
+    "chinese-pond-heron": buildChinesePondHeron,
+    "black-winged-stilt": buildBlackWingedStilt,
+    "pied-kingfisher": buildPiedKingfisher,
+    "blue-whistling-thrush": buildBlueWhistlingThrush,
+    "eurasian-tree-sparrow": buildEurasianTreeSparrow,
+    "kentish-plover": buildKentishPlover,
+    "great-crested-grebe": buildGreatCrestedGrebe,
+    "black-faced-spoonbill": buildBlackFacedSpoonbill,
+    "little-grebe": buildLittleGrebe,
+    "barn-swallow": buildBarnSwallow,
+    "eurasian-hoopoe": buildEurasianHoopoe,
+    "crested-myna": buildCrestedMyna,
+  };
+  if (detailed[slug]) {
+    const { rig, hipZ } = detailed[slug](root);
+    root.userData.rig = rig;
+    root.userData.hipZ = hipZ;
+    return root;
+  }
+
   const h = s.legLen;
   const add = (
     parent: THREE.Object3D,
@@ -407,6 +521,11 @@ export function buildBirdModel(slug: string, modelScale: number): THREE.Group {
   return root;
 }
 
+const smooth01 = (t: number) => {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+};
+
 /** 依動作與進度 (0~1) 更新關節與局部高度，回傳額外上升高度 (flyOffset) */
 export function animateBird(root: THREE.Group, action: BirdAction, progress: number, timeSec: number): number {
   const rig = root.userData.rig as BirdRig | undefined;
@@ -418,6 +537,20 @@ export function animateBird(root: THREE.Group, action: BirdAction, progress: num
   rig.head.rotation.set(0, 0, 0);
   rig.leftWing.rotation.set(0, 0, 0);
   rig.rightWing.rotation.set(0, 0, 0);
+
+  // 收翅 / 展翅切換：飛行與拍翅時展開（起落時有展開／收攏的過渡），其餘動作維持收翅
+  if (rig.leftPose || rig.rightPose) {
+    let unfurl = 0;
+    if (action === "fly" || action === "flap") {
+      unfurl = Math.min(smooth01(progress / 0.1), 1 - smooth01((progress - 0.9) / 0.1));
+    }
+    for (const pose of [rig.leftPose, rig.rightPose]) {
+      if (!pose) continue;
+      pose.folded.visible = unfurl < 0.3;
+      pose.spread.visible = unfurl > 0.05;
+      pose.spread.scale.y = 0.3 + 0.7 * unfurl;
+    }
+  }
 
   if (action === "idle") {
     rig.head.rotation.z = Math.sin(timeSec * 1.4) * 0.18;
