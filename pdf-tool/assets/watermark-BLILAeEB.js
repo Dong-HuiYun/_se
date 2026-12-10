@@ -1,4 +1,4 @@
-import{a as e,i as t,o as n}from"./pdf.worker.min-KLUDWuhO.js";import"./style-bP-cZrpm.js";import{a as r,c as i,f as a,i as o,m as s,n as c,p as l,r as u,t as d,u as f}from"./common-B9UjyYJg.js";var p=i({title:`浮水印與頁碼`,desc:`壓上可調透明度、傾斜角與密度的防偽浮水印，並可補上統一格式的頁碼。`});p.innerHTML=`
+import{a as e,i as t,o as n}from"./pdf.worker.min-DBrFjT0X.js";import"./style-bP-cZrpm.js";import{a as r,c as i,f as a,i as o,m as s,n as c,p as l,r as u,t as d,u as f}from"./common-6qPOu6r4.js";var p=i({title:`浮水印與頁碼`,desc:`壓上可調透明度、傾斜角與密度的防偽浮水印，並可補上統一格式的頁碼。`});p.innerHTML=`
   <div class="${o.card} space-y-5">
     <p id="info" class="font-semibold text-sm"></p>
 

@@ -1,4 +1,4 @@
-import{i as e}from"./pdf.worker.min-KLUDWuhO.js";import"./style-bP-cZrpm.js";import{a as t,c as n,f as r,i,m as a,o,p as s,t as c,u as l}from"./common-B9UjyYJg.js";var u=n({title:`雙面掃描交錯合併`,desc:`沒有雙面掃描機時：先掃完所有正面（1, 3, 5…），翻面再掃背面（…6, 4, 2）。把兩份檔案放進來，自動交叉縫合成一份完整文件。`,drop:!1}),d=(e,t)=>`
+import{i as e}from"./pdf.worker.min-DBrFjT0X.js";import"./style-bP-cZrpm.js";import{a as t,c as n,f as r,i,m as a,o,p as s,t as c,u as l}from"./common-6qPOu6r4.js";var u=n({title:`雙面掃描交錯合併`,desc:`沒有雙面掃描機時：先掃完所有正面（1, 3, 5…），翻面再掃背面（…6, 4, 2）。把兩份檔案放進來，自動交叉縫合成一份完整文件。`,drop:!1}),d=(e,t)=>`
   <div id="dz${e}" tabindex="0" role="button" class="${i.drop}">
     <input type="file" id="in${e}" accept="application/pdf" hidden />
     <p class="font-semibold">${t}</p>

@@ -1,4 +1,4 @@
-import{i as e,o as t}from"./pdf.worker.min-KLUDWuhO.js";import"./style-bP-cZrpm.js";import{a as n,c as r,d as i,f as a,i as o,l as s,m as c,o as l,p as u,r as d,t as f}from"./common-B9UjyYJg.js";var p=r({title:`發票 N-Up 拼貼`,desc:`把多張單頁的電子發票、收據排成一張 A4（2、4 或 6 張），附裁切虛線，直接列印。`,hint:`可一次選取多個檔案，每一頁都會成為一張拼貼的小圖`,multiple:!0});p.innerHTML=`
+import{i as e,o as t}from"./pdf.worker.min-DBrFjT0X.js";import"./style-bP-cZrpm.js";import{a as n,c as r,d as i,f as a,i as o,l as s,m as c,o as l,p as u,r as d,t as f}from"./common-6qPOu6r4.js";var p=r({title:`發票 N-Up 拼貼`,desc:`把多張單頁的電子發票、收據排成一張 A4（2、4 或 6 張），附裁切虛線，直接列印。`,hint:`可一次選取多個檔案，每一頁都會成為一張拼貼的小圖`,multiple:!0});p.innerHTML=`
   <div class="${o.card} space-y-4">
     <div>
       <p id="summary" class="font-semibold text-sm"></p>

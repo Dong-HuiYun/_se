@@ -1,4 +1,4 @@
-import{i as e}from"./pdf.worker.min-KLUDWuhO.js";import"./style-bP-cZrpm.js";import{a as t,c as n,d as r,f as i,i as a,l as o,m as s,n as c,p as l,r as u,t as d}from"./common-B9UjyYJg.js";var f=n({title:`本機隱私塗黑`,desc:`在頁面上框選要遮蓋的區域（身分證、電話等）。輸出時整份文件會轉成圖片，底層文字不會留下，無法反白複製或還原。`});f.innerHTML=`
+import{i as e}from"./pdf.worker.min-DBrFjT0X.js";import"./style-bP-cZrpm.js";import{a as t,c as n,d as r,f as i,i as a,l as o,m as s,n as c,p as l,r as u,t as d}from"./common-6qPOu6r4.js";var f=n({title:`本機隱私塗黑`,desc:`在頁面上框選要遮蓋的區域（身分證、電話等）。輸出時整份文件會轉成圖片，底層文字不會留下，無法反白複製或還原。`});f.innerHTML=`
   <div class="${a.card} space-y-3">
     <p id="info" class="font-semibold text-sm"></p>
     <div class="flex items-center gap-2 flex-wrap">

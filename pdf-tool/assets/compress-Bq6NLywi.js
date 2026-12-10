@@ -1,4 +1,4 @@
-import{i as e}from"./pdf.worker.min-KLUDWuhO.js";import"./style-bP-cZrpm.js";import{a as t,c as n,d as r,f as i,i as a,l as o,m as s,n as c,p as l,r as u,s as d,t as f}from"./common-B9UjyYJg.js";var p=n({title:`PDF 壓縮`,desc:`輕量最佳化（保留文字），或把每頁轉成較低解析度的圖片來大幅縮小檔案，適合遇到上傳大小限制時使用。`});p.innerHTML=`
+import{i as e}from"./pdf.worker.min-DBrFjT0X.js";import"./style-bP-cZrpm.js";import{a as t,c as n,d as r,f as i,i as a,l as o,m as s,n as c,p as l,r as u,s as d,t as f}from"./common-6qPOu6r4.js";var p=n({title:`PDF 壓縮`,desc:`輕量最佳化（保留文字），或把每頁轉成較低解析度的圖片來大幅縮小檔案，適合遇到上傳大小限制時使用。`});p.innerHTML=`
   <div class="${a.card} space-y-4">
     <p id="info" class="font-semibold text-sm"></p>
 

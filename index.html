@@ -264,7 +264,7 @@
       gap: 10px;
     }
 
-    .repo-meta-pills { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+    .repo-meta-pills { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
 
     .meta-pill {
       background: var(--card-bg);
@@ -274,6 +274,16 @@
       font-size: 0.8rem;
       color: var(--text-muted);
       font-family: 'JetBrains Mono', 'Noto Sans TC', monospace;
+    }
+
+    button.meta-pill {
+      cursor: pointer;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+    button.meta-pill:hover {
+      border-color: var(--coral-feet);
+      color: var(--coral-feet);
     }
 
     .controls-row {
@@ -759,9 +769,7 @@
       overflow-x: auto;
     }
 
-    /* =========================================
-       Markdown 渲染排版樣式（支援標題、表格、圖片、程式碼）
-       ========================================= */
+    /* Markdown 渲染排版樣式（含滿版表格、圖片、程式碼區塊） */
     .markdown-body {
       background: var(--bg-soft);
       border-radius: 16px;
@@ -1043,7 +1051,6 @@
     </div>
   </div>
 
-  <!-- Markdown 解析與安全過濾套件 -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
 
@@ -1051,6 +1058,7 @@
     const GITHUB_USER = "Dong-HuiYun";
     const GITHUB_REPO = "_se";
     const DEFAULT_BRANCH = "main";
+    const CACHE_TTL_MS = 15 * 60 * 1000; // 快取 15 分鐘，降低 GitHub API 請求次數
 
     // =========================================================
     // 1. 希望忽略、不要在首頁顯示的資料夾或檔案名稱
@@ -1062,7 +1070,7 @@
     ]);
 
     // =========================================================
-    // 2. 自訂專案排序順序（由上往下排；沒列到的會自動排在最後）
+    // 2. 自訂專案排序順序（同時作為 API 限流時的保底清單！）
     // =========================================================
     const PROJECT_ORDER = [
       "kinmen-birds",
@@ -1082,7 +1090,7 @@
     ];
 
     // =========================================================
-    // 3. 各專案詳細介紹與客製化按鈕設定
+    // 3. 各專案詳細介紹與保底路徑設定
     // =========================================================
     const CUSTOM_PROJECTS = {
       "kinmen-birds": {
@@ -1093,7 +1101,6 @@
           { label: "🐦 一般使用者網站", url: "https://kinmen-birds.pages.dev/" },
           { label: "🛠️ 管理者後台", url: "https://kinmen-birds.pages.dev/#admin" }
         ],
-        // 排除原本前端原始碼與資料地圖；以後放進 kinmen-birds 的介紹用 .html 會自動出現！
         excludeHtmlIncludes: ["apps/web/index.html", "bird_data/kinmen_map.html"]
       },
       "talk-to-db": {
@@ -1109,7 +1116,8 @@
       "習題2": {
         title: "習題 2 · 金門大學校務系統模擬",
         desc: "包含選課、停修、請假、成績查詢與密碼安全機制的模擬校務系統。",
-        tags: ["Web App", "Security"]
+        tags: ["Web App", "Security"],
+        fallbackHtmls: ["習題2/index.html"]
       },
       "習題3": {
         title: "習題 3 · 本地端 PDF 操作工具",
@@ -1128,7 +1136,8 @@
         desc: "整合 Nginx、Node.js、Python、Rust、DB 與 RabbitMQ 的多容器架構。需於本機執行 docker compose up 才可連線後端服務。",
         tags: ["Docker", "Microservice", "Linux"],
         customBadge: "🐳 本機 Docker 架構",
-        isLocalService: true
+        isLocalService: true,
+        fallbackHtmls: ["Week6/web/index.html"]
       },
       "Week7": {
         title: "Week 7 · 網站三大測試實戰",
@@ -1139,12 +1148,14 @@
           {
             label: "🏨 臺北旅遊網頁",
             matchPrefix: "Week7/taipei-hotel/",
-            excludeIncludes: ["playwright-report/", "test-results/", "trace/"]
+            excludeIncludes: ["playwright-report/", "test-results/", "trace/"],
+            fallbackPath: "Week7/taipei-hotel/index.html"
           },
           {
             label: "🏫 校務系統網頁",
             matchPrefix: "Week7/校務系統/",
-            excludeIncludes: ["playwright-report/", "test-results/", "trace/"]
+            excludeIncludes: ["playwright-report/", "test-results/", "trace/"],
+            fallbackPath: "Week7/校務系統/index.html"
           },
           {
             label: "📊 臺北旅遊測試報告",
@@ -1193,7 +1204,7 @@
     function toggleTheme() {
       const current = document.documentElement.getAttribute("data-theme");
       const next = current === "dark" ? "light" : "dark";
-      localStorage.setItem("dove_theme", next);
+      try { localStorage.setItem("dove_theme", next); } catch (e) {}
       applyTheme(next);
     }
     initTheme();
@@ -1258,7 +1269,7 @@
       "今天也有乖乖寫程式嗎？試試右上角的夜間棲息模式吧咕 🌙",
       "現在點開 README.md 可以直接看漂亮的表格和圖片預覽囉！",
       "點「挑個網頁逛逛」，我可以隨機幫你開一個 .html 作品！",
-      "給一點小米 🌾，我就祝你寫出來的網站永遠不會 404！"
+      "我已經學會避開 GitHub 限流了，就算斷線也照樣能逛作品集咕 🛡️"
     ];
 
     function openDovePopup() {
@@ -1373,9 +1384,6 @@
       return `./${encoded}`;
     }
 
-    // =========================================================
-    // Markdown 渲染引擎（支援 GFM 表格、圖片相對路徑自動修正）
-    // =========================================================
     function renderMarkdown(mdText, folderPath) {
       if (typeof marked === "undefined" || typeof DOMPurify === "undefined") {
         return `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHTML(mdText)}</pre>`;
@@ -1428,49 +1436,47 @@
       return temp.innerHTML;
     }
 
-    async function fetchWithCache(url) {
-      const cacheKey = "gh_v6_" + url;
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Date.now() - parsed.time < 5 * 60 * 1000) return parsed.data;
-      }
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`API 狀態 ${res.status}`);
-      const data = await res.json();
-      sessionStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), data }));
-      return data;
-    }
+    // =========================================================
+    // 🛡️ 防限流快取讀取器（localStorage 持久快取 + 過期備援）
+    // =========================================================
+    async function fetchJsonWithFallback(url, ttlMs = CACHE_TTL_MS) {
+      const cacheKey = "gh_v7_" + url;
+      let cachedEntry = null;
+      try {
+        const raw = localStorage.getItem(cacheKey);
+        if (raw) cachedEntry = JSON.parse(raw);
+      } catch (e) {}
 
-    async function loadRepoShowcase() {
-      const grid = document.getElementById("project-grid");
-      const metaPills = document.getElementById("repo-meta-pills");
+      if (ttlMs > 0 && cachedEntry && (Date.now() - cachedEntry.time < ttlMs)) {
+        return { data: cachedEntry.data, source: "cache" };
+      }
 
       try {
-        const [repoInfo, treeData] = await Promise.all([
-          fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`),
-          fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${DEFAULT_BRANCH}?recursive=1`)
-        ]);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`API 狀態 ${res.status}`);
+        const data = await res.json();
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), data }));
+        } catch (e) {}
+        return { data, source: "live" };
+      } catch (err) {
+        if (cachedEntry && cachedEntry.data) {
+          return { data: cachedEntry.data, source: "stale-cache" };
+        }
+        throw err;
+      }
+    }
 
-        const allNodes = treeData.tree || [];
-
-        const topItems = allNodes.filter(node =>
-          !node.path.includes("/") && !IGNORED_NAMES.has(node.path)
-        );
-
-        const allHtmlBlobs = allNodes.filter(node =>
-          node.type === "blob" &&
-          node.path.toLowerCase().endsWith(".html") &&
-          !node.path.includes("node_modules/") &&
-          !node.path.includes(".wrangler/")
-        );
-
-        projectsData = topItems.map(item => {
-          const isDir = item.type === "tree";
-          const custom = CUSTOM_PROJECTS[item.path] || {};
-          const excludeHtmlIncludes = custom.excludeHtmlIncludes || [];
-
+    // =========================================================
+    // 🛡️ 第三層保底：完全連不上 GitHub API 時，用內建清單建立卡片
+    // =========================================================
+    function buildFallbackProjects() {
+      return PROJECT_ORDER
+        .filter(name => !IGNORED_NAMES.has(name))
+        .map(name => {
+          const custom = CUSTOM_PROJECTS[name] || {};
           let htmlFiles = [];
+
           if (custom.demoPath) {
             htmlFiles = [{
               path: custom.demoPath,
@@ -1479,61 +1485,28 @@
               url: buildPagesUrl(custom.demoPath)
             }];
           } else if (custom.curatedHtmls) {
-            htmlFiles = custom.curatedHtmls.map(rule => {
-              if (rule.exactPath) {
+            htmlFiles = custom.curatedHtmls
+              .map(rule => {
+                const targetPath = rule.exactPath || rule.fallbackPath;
+                if (!targetPath) return null;
                 return {
-                  path: rule.exactPath,
+                  path: targetPath,
                   label: rule.label,
                   hasCustomLabel: true,
-                  url: buildPagesUrl(rule.exactPath)
-                };
-              }
-              if (rule.matchPrefix) {
-                const excludes = rule.excludeIncludes || [];
-                const candidates = allHtmlBlobs
-                  .filter(b => b.path.startsWith(rule.matchPrefix) && !excludes.some(ex => b.path.includes(ex)))
-                  .sort((a, b) => {
-                    const aIsIdx = a.path.toLowerCase().endsWith("/index.html");
-                    const bIsIdx = b.path.toLowerCase().endsWith("/index.html");
-                    if (aIsIdx !== bIsIdx) return aIsIdx ? -1 : 1;
-                    return a.path.split("/").length - b.path.split("/").length;
-                  });
-                if (candidates.length > 0) {
-                  return {
-                    path: candidates[0].path,
-                    label: rule.label,
-                    hasCustomLabel: true,
-                    url: buildPagesUrl(candidates[0].path)
-                  };
-                }
-              }
-              return null;
-            }).filter(Boolean);
-          } else if (isDir) {
-            htmlFiles = allHtmlBlobs
-              .filter(b => b.path.startsWith(item.path + "/") && !excludeHtmlIncludes.some(ex => b.path.includes(ex)))
-              .map(b => {
-                const subPath = b.path.slice(item.path.length + 1);
-                return {
-                  path: b.path,
-                  label: subPath.toLowerCase() === "index.html" ? "開啟網頁" : subPath,
-                  hasCustomLabel: false,
-                  url: buildPagesUrl(b.path)
+                  url: buildPagesUrl(targetPath)
                 };
               })
-              .sort((a, b) => {
-                const aIsIdx = a.path.toLowerCase().endsWith("/index.html");
-                const bIsIdx = b.path.toLowerCase().endsWith("/index.html");
-                if (aIsIdx !== bIsIdx) return aIsIdx ? -1 : 1;
-                return a.path.split("/").length - b.path.split("/").length;
-              });
-          } else if (item.path.toLowerCase().endsWith(".html")) {
-            htmlFiles = [{
-              path: item.path,
-              label: "開啟網頁",
-              hasCustomLabel: false,
-              url: buildPagesUrl(item.path)
-            }];
+              .filter(Boolean);
+          } else if (custom.fallbackHtmls) {
+            htmlFiles = custom.fallbackHtmls.map(path => {
+              const subPath = path.startsWith(name + "/") ? path.slice(name.length + 1) : path;
+              return {
+                path,
+                label: subPath.toLowerCase() === "index.html" ? "開啟網頁" : subPath,
+                hasCustomLabel: false,
+                url: buildPagesUrl(path)
+              };
+            });
           }
 
           const externalDemos = custom.externalDemos || (custom.externalDemo ? [custom.externalDemo] : []);
@@ -1541,53 +1514,214 @@
           const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || externalDemos.length > 0);
 
           return {
-            name: item.path,
-            isDir,
-            title: custom.title || item.path,
-            desc: custom.desc || (isDir
-              ? `點擊下方展開查看「${item.path}」內的程式碼與 README 說明。`
-              : `倉庫根目錄檔案「${item.path}」。`),
-            tags: custom.tags || (isDir ? ["Folder"] : [item.path.split(".").pop().toUpperCase()]),
+            name,
+            isDir: true,
+            title: custom.title || name,
+            desc: custom.desc || `點擊下方展開查看「${name}」內的說明與 GitHub 檔案。`,
+            tags: custom.tags || ["Folder"],
             htmlFiles,
             externalDemos,
             maxButtons: custom.maxButtons || 4,
             hasLiveDemo,
             isLocalService,
             customBadge: custom.customBadge || "",
-            githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/${isDir ? "tree" : "blob"}/${DEFAULT_BRANCH}/${encodeURIComponent(item.path)}`
+            githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/tree/${DEFAULT_BRANCH}/${encodeURIComponent(name)}`
           };
         });
+    }
 
-        projectsData.sort((a, b) => {
-          const idxA = PROJECT_ORDER.indexOf(a.name);
-          const idxB = PROJECT_ORDER.indexOf(b.name);
-          const rankA = idxA === -1 ? 9999 : idxA;
-          const rankB = idxB === -1 ? 9999 : idxB;
-          if (rankA !== rankB) return rankA - rankB;
-          if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
-          return a.name.localeCompare(b.name, "zh-Hant");
-        });
+    // 繞過 GitHub API，直接從 raw.githubusercontent.com 讀取 README.md（不計入 60 次限流！）
+    async function fetchReadmeRawFallback(folderName) {
+      const candidates = ["README.md", "readme.md", "Readme.md"];
+      const prefix = folderName ? folderName.split("/").map(encodeURIComponent).join("/") + "/" : "";
+      for (const filename of candidates) {
+        try {
+          const url = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${prefix}${filename}`;
+          const res = await fetch(url);
+          if (res.ok) return { name: filename, text: await res.text() };
+        } catch (e) {}
+      }
+      return null;
+    }
 
-        const liveProjectCount = projectsData.filter(p => p.hasLiveDemo).length;
-        const updatedDate = new Date(repoInfo.updated_at).toLocaleDateString("zh-TW");
+    async function loadRepoShowcase(forceRefresh = false) {
+      const metaPills = document.getElementById("repo-meta-pills");
+      const ttl = forceRefresh ? 0 : CACHE_TTL_MS;
 
-        metaPills.innerHTML = `
-          <span class="meta-pill">📁 ${projectsData.length} 個收錄項目</span>
-          <span class="meta-pill">🌐 ${liveProjectCount} 個線上網頁作品</span>
-          <span class="meta-pill">💻 ${escapeHTML(repoInfo.language || "Mixed")}</span>
-          <span class="meta-pill">🕒 ${updatedDate}</span>
-        `;
+      if (forceRefresh) {
+        metaPills.innerHTML = `<span class="meta-pill">🔄 正在重新連線 GitHub...</span>`;
+      }
 
-        applyFilters();
+      let dataMode = "live";
+      let repoInfo = null;
+
+      try {
+        const [repoResult, treeResult] = await Promise.allSettled([
+          fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}`, ttl),
+          fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${DEFAULT_BRANCH}?recursive=1`, ttl)
+        ]);
+
+        if (repoResult.status === "fulfilled") {
+          repoInfo = repoResult.value.data;
+        }
+
+        if (treeResult.status === "fulfilled") {
+          dataMode = treeResult.value.source; // "live" | "cache" | "stale-cache"
+          const allNodes = treeResult.value.data.tree || [];
+
+          const topItems = allNodes.filter(node =>
+            !node.path.includes("/") && !IGNORED_NAMES.has(node.path)
+          );
+
+          const allHtmlBlobs = allNodes.filter(node =>
+            node.type === "blob" &&
+            node.path.toLowerCase().endsWith(".html") &&
+            !node.path.includes("node_modules/") &&
+            !node.path.includes(".wrangler/")
+          );
+
+          projectsData = topItems.map(item => {
+            const isDir = item.type === "tree";
+            const custom = CUSTOM_PROJECTS[item.path] || {};
+            const excludeHtmlIncludes = custom.excludeHtmlIncludes || [];
+
+            let htmlFiles = [];
+            if (custom.demoPath) {
+              htmlFiles = [{
+                path: custom.demoPath,
+                label: custom.demoLabel || "開啟網頁",
+                hasCustomLabel: Boolean(custom.demoLabel),
+                url: buildPagesUrl(custom.demoPath)
+              }];
+            } else if (custom.curatedHtmls) {
+              htmlFiles = custom.curatedHtmls.map(rule => {
+                if (rule.exactPath) {
+                  return {
+                    path: rule.exactPath,
+                    label: rule.label,
+                    hasCustomLabel: true,
+                    url: buildPagesUrl(rule.exactPath)
+                  };
+                }
+                if (rule.matchPrefix) {
+                  const excludes = rule.excludeIncludes || [];
+                  const candidates = allHtmlBlobs
+                    .filter(b => b.path.startsWith(rule.matchPrefix) && !excludes.some(ex => b.path.includes(ex)))
+                    .sort((a, b) => {
+                      const aIsIdx = a.path.toLowerCase().endsWith("/index.html");
+                      const bIsIdx = b.path.toLowerCase().endsWith("/index.html");
+                      if (aIsIdx !== bIsIdx) return aIsIdx ? -1 : 1;
+                      return a.path.split("/").length - b.path.split("/").length;
+                    });
+                  const targetPath = candidates.length > 0 ? candidates[0].path : rule.fallbackPath;
+                  if (targetPath) {
+                    return {
+                      path: targetPath,
+                      label: rule.label,
+                      hasCustomLabel: true,
+                      url: buildPagesUrl(targetPath)
+                    };
+                  }
+                }
+                return null;
+              }).filter(Boolean);
+            } else if (isDir) {
+              htmlFiles = allHtmlBlobs
+                .filter(b => b.path.startsWith(item.path + "/") && !excludeHtmlIncludes.some(ex => b.path.includes(ex)))
+                .map(b => {
+                  const subPath = b.path.slice(item.path.length + 1);
+                  return {
+                    path: b.path,
+                    label: subPath.toLowerCase() === "index.html" ? "開啟網頁" : subPath,
+                    hasCustomLabel: false,
+                    url: buildPagesUrl(b.path)
+                  };
+                })
+                .sort((a, b) => {
+                  const aIsIdx = a.path.toLowerCase().endsWith("/index.html");
+                  const bIsIdx = b.path.toLowerCase().endsWith("/index.html");
+                  if (aIsIdx !== bIsIdx) return aIsIdx ? -1 : 1;
+                  return a.path.split("/").length - b.path.split("/").length;
+                });
+            } else if (item.path.toLowerCase().endsWith(".html")) {
+              htmlFiles = [{
+                path: item.path,
+                label: "開啟網頁",
+                hasCustomLabel: false,
+                url: buildPagesUrl(item.path)
+              }];
+            }
+
+            const externalDemos = custom.externalDemos || (custom.externalDemo ? [custom.externalDemo] : []);
+            const isLocalService = Boolean(custom.isLocalService);
+            const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || externalDemos.length > 0);
+
+            return {
+              name: item.path,
+              isDir,
+              title: custom.title || item.path,
+              desc: custom.desc || (isDir
+                ? `點擊下方展開查看「${item.path}」內的程式碼與 README 說明。`
+                : `倉庫根目錄檔案「${item.path}」。`),
+              tags: custom.tags || (isDir ? ["Folder"] : [item.path.split(".").pop().toUpperCase()]),
+              htmlFiles,
+              externalDemos,
+              maxButtons: custom.maxButtons || 4,
+              hasLiveDemo,
+              isLocalService,
+              customBadge: custom.customBadge || "",
+              githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/${isDir ? "tree" : "blob"}/${DEFAULT_BRANCH}/${encodeURIComponent(item.path)}`
+            };
+          });
+
+          projectsData.sort((a, b) => {
+            const idxA = PROJECT_ORDER.indexOf(a.name);
+            const idxB = PROJECT_ORDER.indexOf(b.name);
+            const rankA = idxA === -1 ? 9999 : idxA;
+            const rankB = idxB === -1 ? 9999 : idxB;
+            if (rankA !== rankB) return rankA - rankB;
+            if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+            return a.name.localeCompare(b.name, "zh-Hant");
+          });
+        } else {
+          // 無法連線且無舊快取：切換為內建保底模式！
+          dataMode = "fallback";
+          projectsData = buildFallbackProjects();
+        }
       } catch (err) {
-        metaPills.innerHTML = `<span class="meta-pill">⚠️ API 暫時無法連線</span>`;
-        grid.innerHTML = `
-          <div class="loading-box">
-            小斑鳩暫時連不上 GitHub API（可能是短時間重整次數過多），<br/>
-            歡迎直接前往 <a href="https://github.com/${GITHUB_USER}/${GITHUB_REPO}" target="_blank" style="color: var(--coral-feet); font-weight: 700;">Dong-HuiYun/_se</a> 查看完整專案！
-          </div>
+        dataMode = "fallback";
+        projectsData = buildFallbackProjects();
+      }
+
+      const liveProjectCount = projectsData.filter(p => p.hasLiveDemo).length;
+      const updatedDate = repoInfo?.updated_at ? new Date(repoInfo.updated_at).toLocaleDateString("zh-TW") : null;
+
+      let statusPill = "";
+      if (dataMode === "fallback") {
+        statusPill = `
+          <span class="meta-pill" style="background: var(--coral-soft); color: var(--coral-feet);" title="GitHub API 暫時限流或無法連線，已自動切換為離線保底清單">🛡️ 離線保底模式</span>
+          <button class="meta-pill" onclick="loadRepoShowcase(true)" title="重新嘗試向 GitHub 同步資料">🔄 重試連線</button>
+        `;
+      } else if (dataMode === "stale-cache") {
+        statusPill = `
+          <span class="meta-pill" title="GitHub API 暫時限流，已自動顯示上次快取內容">⚡ 快取保底模式</span>
+          <button class="meta-pill" onclick="loadRepoShowcase(true)" title="重新向 GitHub 同步最新資料">🔄 更新</button>
+        `;
+      } else {
+        statusPill = `
+          <button class="meta-pill" onclick="loadRepoShowcase(true)" title="立即向 GitHub 重新同步最新資料">🔄 同步</button>
         `;
       }
+
+      metaPills.innerHTML = `
+        <span class="meta-pill">📁 ${projectsData.length} 個收錄項目</span>
+        <span class="meta-pill">🌐 ${liveProjectCount} 個線上網頁作品</span>
+        ${repoInfo?.language ? `<span class="meta-pill">💻 ${escapeHTML(repoInfo.language)}</span>` : ""}
+        ${updatedDate ? `<span class="meta-pill">🕒 ${updatedDate}</span>` : ""}
+        ${statusPill}
+      `;
+
+      applyFilters();
     }
 
     function applyFilters() {
@@ -1762,9 +1896,28 @@
       bodyEl.innerHTML = `<p style="color: var(--text-muted);">🕊️ 小斑鳩正在讀取 <code>${escapeHTML(proj.name)}</code> 的內容...</p>`;
       modal.classList.add("open");
 
+      const hasAnyDemo = proj.htmlFiles.length > 0 || proj.externalDemos.length > 0;
+      const htmlSection = hasAnyDemo ? `
+        <p style="font-weight:700; margin-bottom:0.55rem;">🌐 可直接開啟的網頁畫面：</p>
+        <div class="demo-links-box" style="margin-bottom:1.1rem;">
+          ${proj.externalDemos.map(ed => `
+            <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
+              ${escapeHTML(ed.label)} ↗
+            </a>
+          `).join("")}
+          ${proj.htmlFiles.map((hf, hfIdx) => `
+            <a class="btn btn-live btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
+              ${hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.path.replace(proj.name + "/", ""))} ↗
+            </a>
+            <button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}">👁️ 預覽</button>
+          `).join("")}
+        </div>
+      ` : "";
+
       try {
         if (proj.isDir) {
-          const files = await fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
+          const result = await fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
+          const files = result.data;
           const readmeFile = files.find(f => f.name.toLowerCase() === "readme.md");
 
           let readmeText = "（這個資料夾內尚未建立 `README.md`，歡迎點擊下方按鈕前往 GitHub 查看程式碼）";
@@ -1772,24 +1925,6 @@
             const res = await fetch(readmeFile.download_url);
             if (res.ok) readmeText = await res.text();
           }
-
-          const hasAnyDemo = proj.htmlFiles.length > 0 || proj.externalDemos.length > 0;
-          const htmlSection = hasAnyDemo ? `
-            <p style="font-weight:700; margin-bottom:0.55rem;">🌐 可直接開啟的網頁畫面：</p>
-            <div class="demo-links-box" style="margin-bottom:1.1rem;">
-              ${proj.externalDemos.map(ed => `
-                <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
-                  ${escapeHTML(ed.label)} ↗
-                </a>
-              `).join("")}
-              ${proj.htmlFiles.map((hf, hfIdx) => `
-                <a class="btn btn-live btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
-                  ${hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.path.replace(proj.name + "/", ""))} ↗
-                </a>
-                <button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}">👁️ 預覽</button>
-              `).join("")}
-            </div>
-          ` : "";
 
           const fileChipsHtml = files.map(f => {
             if (f.type === "file" && f.name.toLowerCase().endsWith(".md") && f.download_url) {
@@ -1817,11 +1952,17 @@
             </div>
           `;
         } else {
-          const fileMeta = await fetchWithCache(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
           let preview = "無法預覽此檔案類型，請點擊下方按鈕前往 GitHub 查看。";
-          if (fileMeta?.download_url && fileMeta.size < 120000) {
-            const res = await fetch(fileMeta.download_url);
-            if (res.ok) preview = await res.text();
+          try {
+            const result = await fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
+            const fileMeta = result.data;
+            if (fileMeta?.download_url && fileMeta.size < 120000) {
+              const res = await fetch(fileMeta.download_url);
+              if (res.ok) preview = await res.text();
+            }
+          } catch (e) {
+            const rawRes = await fetch(`https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${encodeURIComponent(proj.name)}`);
+            if (rawRes.ok) preview = await rawRes.text();
           }
           const isMdFile = proj.name.toLowerCase().endsWith(".md");
           bodyEl.innerHTML = `
@@ -1835,10 +1976,18 @@
           `;
         }
       } catch (err) {
+        // API 限流保底：直接走 raw.githubusercontent.com 讀取 README.md，依然完整渲染！
+        const rawReadme = await fetchReadmeRawFallback(proj.name);
+        const readmeHtml = rawReadme
+          ? `<p style="font-weight:700; margin-bottom:0.55rem;">📖 ${escapeHTML(rawReadme.name)} 預覽（已透過保底通道載入）：</p>
+             <div class="markdown-body">${renderMarkdown(rawReadme.text, proj.name)}</div>`
+          : `<p style="color: var(--text-muted);">目前 GitHub API 請求次數已達上限，請直接點擊下方按鈕前往 GitHub 查看完整目錄與說明。</p>`;
+
         bodyEl.innerHTML = `
-          <p>讀取詳細資料失敗，請直接點擊下方連結前往 GitHub 查看：</p>
-          <div style="margin-top: 1rem;">
-            <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">開啟 GitHub ↗</a>
+          ${htmlSection}
+          ${readmeHtml}
+          <div style="margin-top: 1.1rem; text-align: right;">
+            <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">在 GitHub 打開 ↗</a>
           </div>
         `;
       }
