@@ -377,6 +377,83 @@
       border-color: var(--dove-mauve-deep);
     }
 
+    /* 橫跨全寬的大型精選卡片（Kinmen Birds & 課程總覽 README） */
+    .project-card.featured-card {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, var(--card-bg) 0%, var(--bg-soft) 100%);
+      border: 2px solid var(--dove-mauve);
+      padding: 1.8rem 1.9rem 1.35rem;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .project-card.featured-card::before {
+      height: 6px;
+      background: linear-gradient(90deg, var(--coral-feet), #48BB78, var(--dove-taupe), var(--collar-black));
+    }
+
+    .featured-layout {
+      display: grid;
+      grid-template-columns: 1.3fr 0.95fr;
+      gap: 1.65rem;
+      align-items: center;
+      margin-bottom: 1.15rem;
+    }
+
+    .featured-card h3 {
+      font-size: 1.4rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .featured-card p {
+      font-size: 0.95rem;
+      margin-bottom: 1.05rem;
+    }
+
+    .featured-highlights {
+      background: var(--card-bg);
+      border: 1px dashed var(--dove-mauve);
+      border-radius: 18px;
+      padding: 1.1rem 1.2rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .highlight-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .highlight-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--bg-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1rem;
+    }
+
+    .highlight-row strong {
+      display: block;
+      color: var(--text-main);
+      font-size: 0.88rem;
+    }
+
+    .highlight-row span {
+      color: var(--text-muted);
+      font-size: 0.81rem;
+    }
+
+    .featured-badge {
+      background: var(--collar-black);
+      color: var(--collar-dot);
+    }
+
     .card-top {
       display: flex;
       justify-content: space-between;
@@ -769,7 +846,6 @@
       overflow-x: auto;
     }
 
-    /* Markdown 渲染排版樣式（含滿版表格、圖片、程式碼區塊） */
     .markdown-body {
       background: var(--bg-soft);
       border-radius: 16px;
@@ -830,6 +906,19 @@
       color: var(--text-muted);
     }
 
+    .markdown-body details {
+      margin: 0.8rem 0;
+      padding: 0.65rem 1rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+    }
+    .markdown-body summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--coral-feet);
+    }
+
     .markdown-body code {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.84em;
@@ -876,12 +965,8 @@
       text-align: left;
     }
     .markdown-body th:last-child,
-    .markdown-body td:last-child {
-      border-right: none;
-    }
-    .markdown-body tr:last-child td {
-      border-bottom: none;
-    }
+    .markdown-body td:last-child { border-right: none; }
+    .markdown-body tr:last-child td { border-bottom: none; }
     .markdown-body th {
       background: var(--dove-mauve);
       color: #2B2627;
@@ -921,6 +1006,7 @@
     @media (max-width: 768px) {
       .hero { grid-template-columns: 1fr; padding: 1.7rem 1.3rem; }
       .hero-dove-stage { order: -1; }
+      .featured-layout { grid-template-columns: 1fr; }
       .search-box { flex: 1 1 100%; }
       .markdown-body { padding: 1rem; }
     }
@@ -1058,7 +1144,7 @@
     const GITHUB_USER = "Dong-HuiYun";
     const GITHUB_REPO = "_se";
     const DEFAULT_BRANCH = "main";
-    const CACHE_TTL_MS = 15 * 60 * 1000; // 快取 15 分鐘，降低 GitHub API 請求次數
+    const CACHE_TTL_MS = 15 * 60 * 1000;
 
     // =========================================================
     // 1. 希望忽略、不要在首頁顯示的資料夾或檔案名稱
@@ -1066,37 +1152,50 @@
     const IGNORED_NAMES = new Set([
       ".wrangler", ".DS_Store", ".gitignore", ".nojekyll",
       "LICENSE", "wrangler.jsonc", "index.html", "images",
-      "pdf-tool" // 已直接關聯到「習題3」，隱藏避免重複顯示
+      "pdf-tool" // 已直接關聯到「習題3」
     ]);
 
     // =========================================================
-    // 2. 自訂專案排序順序（同時作為 API 限流時的保底清單！）
+    // 2. 自訂專案排序順序
+    //    1) Kinmen Birds（旗艦） -> 2) README.md（課程總覽）
+    //    3) talk-to-db -> Week8（連在一起）
+    //    4) 習題1～4 -> Week6 -> Docker -> Week7 -> Week9～13
     // =========================================================
     const PROJECT_ORDER = [
       "kinmen-birds",
-      "talk-to-db",
+      "README.md",
       "習題1",
       "習題2",
       "習題3",
       "習題4",
       "Week6",
+      "Docker",
       "Week7",
       "Week8",
+      "talk-to-db",
       "Week9",
       "Week10",
       "Week12",
-      "Week13",
-      "Docker"
+      "Week13"
     ];
 
     // =========================================================
-    // 3. 各專案詳細介紹與保底路徑設定
+    // 3. 各專案詳細介紹與客製化設定
     // =========================================================
     const CUSTOM_PROJECTS = {
       "kinmen-birds": {
+        featured: true,
+        featuredBadge: "⭐ 期末代表專題",
+        icon: "🕊️",
         title: "金門鳥類生態互動地圖 · Kinmen Birds",
-        desc: "結合 3D 互動地圖、AI 拍鳥辨識、AR 合照明信片、即時氣象與鳥友彈幕社群的專題網站（也是珠頸斑鳩配色的靈感來源！🕊️）。",
-        tags: ["3D Map", "Cloudflare", "AI / PWA"],
+        desc: "結合 3D 地理視覺化、AI 拍鳥物種辨識、AR 合照明信片、即時氣象與鳥友彈幕社群的期末代表專題（也是這個珠頸斑鳩作品集的配色靈感來源！）。",
+        tags: ["3D Map", "Cloudflare Pages", "Workers AI", "YOLOv8", "PWA"],
+        featuredHighlights: [
+          { icon: "🗺️", title: "3D 鳥類互動地圖", text: "收錄 34 種金門代表鳥類與賞鳥熱點分布" },
+          { icon: "🤖", title: "AI 拍鳥自動辨識", text: "整合 YOLOv8m 與 Workers AI 物種識別" },
+          { icon: "📸", title: "AR 合照明信片", text: "跨時空與金門鳥類合影並製作專屬明信片" },
+          { icon: "💬", title: "即時鳥況與社群", text: "串接中央氣象署資料與彈幕交流互動" }
+        ],
         externalDemos: [
           { label: "🐦 一般使用者網站", url: "https://kinmen-birds.pages.dev/" },
           { label: "📖 功能說明書", url: "https://kinmen-birds.pages.dev/guide" },
@@ -1104,43 +1203,84 @@
         ],
         excludeHtmlIncludes: ["apps/web/index.html", "bird_data/kinmen_map.html"]
       },
+      "README.md": {
+        featured: true,
+        featuredBadge: "📋 課程修課總覽",
+        isFile: true,
+        icon: "📘",
+        title: "現代軟體工程 · 課程總覽與作業紀錄",
+        desc: "115 學年上學期金門大學資工系「現代軟體工程」修課總目錄，完整紀錄第 1～9 週期中前習題目標、成果說明連結、出缺席與 AI 協作對話。",
+        tags: ["115上學期", "金門大學資工系", "陳鍾誠 教授", "修課紀錄"],
+        featuredHighlights: [
+          { icon: "🎓", title: "課程與指導教師", text: "115 學年上學期 · 金門大學資訊工程系（陳鍾誠 教師）" },
+          { icon: "📊", title: "每週作業檢驗總表", text: "彙整第 1～9 週繳交狀態、檔案連結與 AI 協作對話" },
+          { icon: "🧭", title: "習題目標與實作脈絡", text: "涵蓋 curl、校務系統、PDF、Git、Docker、E2E 與雲端部署" },
+          { icon: "📖", title: "完整圖表一鍵閱讀", text: "點擊下方按鈕即可展開完整 Markdown 表格與請假證明圖" }
+        ]
+      },
       "talk-to-db": {
+        icon: "🤖",
         title: "自然語言資料庫問答 · Talk to DB",
-        desc: "讓使用者用中文或英文直接提問，自動完成端到端資料查詢與分析。",
-        tags: ["AI Agent", "Database", "NLP"]
+        desc: "第八週「商業數據查詢代理」實作本體：讓非技術主管用通俗中文或英文直接提問，支援本地模型部署確保資安，自動完成端到端數據分析。",
+        tags: ["AI Agent", "Database", "NLP", "Week 8"]
+      },
+      "Week8": {
+        icon: "📊",
+        title: "Week 8 · 商業數據問答代理紀錄",
+        desc: "對應「自然語言資料庫問答 · Talk to DB」的第八週作業說明與設計目標，點開可直接查看第八週紀錄與關聯的 Talk to DB 程式碼檔案。",
+        tags: ["Week 8", "AI Studio", "Data Agent"],
+        customBadge: "🔗 關聯 Talk to DB",
+        linkedSubfolder: "talk-to-db",
+        preferMainReadme: true
       },
       "習題1": {
+        icon: "🐍",
         title: "習題 1 · Python 版 curl 工具",
-        desc: "僅使用 Python 標準函式庫實作的 HTTP 請求與計時測試工具。",
+        desc: "僅使用 Python 標準函式庫實作的 HTTP 請求與計時測試工具（支援 method、header、body、重導向、認證、壓縮）。",
         tags: ["Python", "HTTP", "CLI"]
       },
       "習題2": {
+        icon: "🏫",
         title: "習題 2 · 金門大學校務系統模擬",
-        desc: "包含選課、停修、請假、成績查詢與密碼安全機制的模擬校務系統。",
+        desc: "包含選課、停修、請假、成績查詢與密碼安全機制（首次登入提醒、管理者無法窺視密碼）的模擬校務系統。",
         tags: ["Web App", "Security"],
         fallbackHtmls: ["習題2/index.html"]
       },
       "習題3": {
+        icon: "📄",
         title: "習題 3 · 本地端 PDF 操作工具",
-        desc: "免上傳雲端、保護隱私的 PDF 合併與刪除頁數實用工具。",
-        tags: ["PDF Tool", "Privacy"],
+        desc: "免上傳雲端、保護隱私的 PDF 合併、旋轉、拆分、浮水印與塗黑實用工具箱。",
+        tags: ["PDF Tool", "Vite", "Privacy"],
         demoPath: "pdf-tool/index.html",
         demoLabel: "📄 開啟 PDF 工具"
       },
       "習題4": {
-        title: "Week 4 · Git Flow 與 GitHub Flow",
+        icon: "🌿",
+        title: "習題 4 · Git Flow 與 GitHub Flow",
         desc: "熟悉分支管理、合併、Fork 與 Pull Request 協作流程。",
         tags: ["Git", "Workflow"]
       },
       "Week6": {
+        icon: "🧩",
         title: "Week 6 · Docker 與微服務系統",
         desc: "整合 Nginx、Node.js、Python、Rust、DB 與 RabbitMQ 的多容器架構。需於本機執行 docker compose up 才可連線後端服務。",
         tags: ["Docker", "Microservice", "Linux"],
         customBadge: "🐳 本機 Docker 架構",
         isLocalService: true,
-        fallbackHtmls: ["Week6/web/index.html"]
+        fallbackHtmls: ["Week6/web/index.html"],
+        excludeHtmlIncludes: ["Week6/Docker使用/"],
+        excludeDirEntries: ["Docker使用"]
+      },
+      "Docker": {
+        icon: "🐳",
+        title: "Docker 容器化練習",
+        desc: "整合 Week 6「Docker使用」實戰手冊與容器化練習，包含 Dockerfile 編寫、自動化部署腳本與環境建置紀錄。",
+        tags: ["Docker", "DevOps", "Container"],
+        customBadge: "📖 含 Week6/Docker使用",
+        linkedSubfolder: "Week6/Docker使用"
       },
       "Week7": {
+        icon: "🧪",
         title: "Week 7 · 網站三大測試實戰",
         desc: "針對臺北旅遊旅館網頁與校務系統進行單元測試、系統測試與 Playwright E2E 測試，含完整互動測試報告。",
         tags: ["Playwright", "Testing", "E2E"],
@@ -1168,12 +1308,8 @@
           }
         ]
       },
-      "Week8": {
-        title: "Week 8 · 商業數據問答代理",
-        desc: "自然語言數據分析代理，支援本地部署模型以確保商業資料安全。",
-        tags: ["AI Studio", "Data Agent"]
-      },
       "Week9": {
+        icon: "☁️",
         title: "Week 9 · Cloudflare Workers 架站",
         desc: "將網站應用部署至 Cloudflare Workers 與自訂網域的實戰練習。",
         tags: ["Cloudflare", "Workers"],
@@ -1181,13 +1317,27 @@
           { label: "☁️ 開啟 Cloudflare 網站", url: "https://se.donghuiyun446.workers.dev/" }
         ]
       },
-      "Week10": { title: "Week 10 · 課程實作", desc: "第十週現代軟體工程專案實作。", tags: ["Week 10"] },
-      "Week12": { title: "Week 12 · 課程實作", desc: "第十二週現代軟體工程專案實作。", tags: ["Week 12"] },
-      "Week13": { title: "Week 13 · 課程實作", desc: "第十三週現代軟體工程專案實作。", tags: ["Week 13"] },
-      "Docker": {
-        title: "Docker 容器化練習",
-        desc: "Docker 映像檔、腳本自動化部署與環境建置紀錄。",
-        tags: ["Docker", "DevOps"]
+      "Week10": {
+        icon: "📦",
+        title: "Week 10 · 公開套件發佈（npm & PyPI）",
+        desc: "開發旅館訂房日期與價格計算工具（hotel-utils），完成 2FA、API Token 與打包設定後分別發佈至 npm 與 PyPI 並跨專案驗證安裝。",
+        tags: ["npm", "PyPI", "Packaging", "Python / JS"],
+        externalLinks: [
+          { label: "📦 npm 套件頁", url: "https://www.npmjs.com/package/@donghuiyun/hotel-utils/v/1.0.0" },
+          { label: "🐍 PyPI 套件頁", url: "https://pypi.org/project/donghuiyun-hotel-utils/" }
+        ]
+      },
+      "Week12": {
+        icon: "🧠",
+        title: "Week 12 · 從 API 到 LLM Agent 實戰書",
+        desc: "親手打造 13 章完整技術手冊與最小 Agent（Gemini API），涵蓋結構化輸出、Tool Use、Agent Loop、Context 壓縮、安全沙盒、MCP 協定與評估。",
+        tags: ["LLM Agent", "Gemini API", "MCP", "Python"]
+      },
+      "Week13": {
+        icon: "📐",
+        title: "Week 13 · Lean 4 形式化數學證明實戰",
+        desc: "深入理解 Curry–Howard 同構與策略證明機制，在 WSL 建置 elan/lake 環境並實際編譯驗證 lean-minilib 模組與公理稽核（零 sorry）。",
+        tags: ["Lean 4", "Formal Proof", "WSL", "Lake"]
       }
     };
 
@@ -1267,7 +1417,7 @@
     let feedCount = 0;
     const doveDialogues = [
       "咕～咕咕！點卡片上的綠色按鈕就能直接打開該專案的網頁喔！",
-      "今天也有乖乖寫程式嗎？試試右上角的夜間棲息模式吧咕 🌙",
+      "最上面兩張大卡片是期末代表專題與修課總覽，點進去看看吧 🕊️",
       "現在點開 README.md 可以直接看漂亮的表格和圖片預覽囉！",
       "點「挑個網頁逛逛」，我可以隨機幫你開一個 .html 作品！",
       "我已經學會避開 GitHub 限流了，就算斷線也照樣能逛作品集咕 🛡️"
@@ -1377,12 +1527,20 @@
       }[s]));
     }
 
+    function encodeRepoPath(repoPath) {
+      return repoPath.split("/").map(encodeURIComponent).join("/");
+    }
+
     function buildPagesUrl(repoPath) {
-      const encoded = repoPath.split("/").map(encodeURIComponent).join("/");
+      const encoded = encodeRepoPath(repoPath);
       if (location.hostname.endsWith("github.io")) {
         return `https://dong-huiyun.github.io/_se/${encoded}`;
       }
       return `./${encoded}`;
+    }
+
+    function buildGitHubTreeUrl(repoPath, isDir = true) {
+      return `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/${isDir ? "tree" : "blob"}/${DEFAULT_BRANCH}/${encodeRepoPath(repoPath)}`;
     }
 
     function renderMarkdown(mdText, folderPath) {
@@ -1396,9 +1554,7 @@
       const temp = document.createElement("div");
       temp.innerHTML = cleanHtml;
 
-      const baseFolderPrefix = folderPath
-        ? folderPath.split("/").map(encodeURIComponent).join("/") + "/"
-        : "";
+      const baseFolderPrefix = folderPath ? encodeRepoPath(folderPath) + "/" : "";
       const rawBase = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${baseFolderPrefix}`;
       const repoRootRaw = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/`;
       const ghBlobBase = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/blob/${DEFAULT_BRANCH}/${baseFolderPrefix}`;
@@ -1437,11 +1593,8 @@
       return temp.innerHTML;
     }
 
-    // =========================================================
-    // 🛡️ 防限流快取讀取器（localStorage 持久快取 + 過期備援）
-    // =========================================================
     async function fetchJsonWithFallback(url, ttlMs = CACHE_TTL_MS) {
-      const cacheKey = "gh_v7_" + url;
+      const cacheKey = "gh_v9_" + url;
       let cachedEntry = null;
       try {
         const raw = localStorage.getItem(cacheKey);
@@ -1468,14 +1621,46 @@
       }
     }
 
-    // =========================================================
-    // 🛡️ 第三層保底：完全連不上 GitHub API 時，用內建清單建立卡片
-    // =========================================================
+    function buildProjectObject(name, isDir, htmlFiles) {
+      const custom = CUSTOM_PROJECTS[name] || {};
+      const resolvedIsDir = custom.isFile ? false : isDir;
+      const externalDemos = custom.externalDemos || (custom.externalDemo ? [custom.externalDemo] : []);
+      const externalLinks = custom.externalLinks || [];
+      const isLocalService = Boolean(custom.isLocalService);
+      const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || externalDemos.length > 0);
+
+      return {
+        name,
+        isDir: resolvedIsDir,
+        featured: Boolean(custom.featured),
+        featuredBadge: custom.featuredBadge || "⭐ 重點精選",
+        featuredHighlights: custom.featuredHighlights || [],
+        icon: custom.icon || (resolvedIsDir ? "📁" : "📄"),
+        title: custom.title || name,
+        desc: custom.desc || (resolvedIsDir
+          ? `點擊下方展開查看「${name}」內的程式碼與 README 說明。`
+          : `倉庫根目錄檔案「${name}」。`),
+        tags: custom.tags || (resolvedIsDir ? ["Folder"] : [name.split(".").pop().toUpperCase()]),
+        htmlFiles,
+        externalDemos,
+        externalLinks,
+        maxButtons: custom.maxButtons || 4,
+        hasLiveDemo,
+        isLocalService,
+        customBadge: custom.customBadge || "",
+        linkedSubfolder: custom.linkedSubfolder || null,
+        preferMainReadme: Boolean(custom.preferMainReadme),
+        excludeDirEntries: custom.excludeDirEntries || [],
+        githubUrl: buildGitHubTreeUrl(name, resolvedIsDir)
+      };
+    }
+
     function buildFallbackProjects() {
       return PROJECT_ORDER
         .filter(name => !IGNORED_NAMES.has(name))
         .map(name => {
           const custom = CUSTOM_PROJECTS[name] || {};
+          const isDir = !custom.isFile;
           let htmlFiles = [];
 
           if (custom.demoPath) {
@@ -1510,36 +1695,18 @@
             });
           }
 
-          const externalDemos = custom.externalDemos || (custom.externalDemo ? [custom.externalDemo] : []);
-          const isLocalService = Boolean(custom.isLocalService);
-          const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || externalDemos.length > 0);
-
-          return {
-            name,
-            isDir: true,
-            title: custom.title || name,
-            desc: custom.desc || `點擊下方展開查看「${name}」內的說明與 GitHub 檔案。`,
-            tags: custom.tags || ["Folder"],
-            htmlFiles,
-            externalDemos,
-            maxButtons: custom.maxButtons || 4,
-            hasLiveDemo,
-            isLocalService,
-            customBadge: custom.customBadge || "",
-            githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/tree/${DEFAULT_BRANCH}/${encodeURIComponent(name)}`
-          };
+          return buildProjectObject(name, isDir, htmlFiles);
         });
     }
 
-    // 繞過 GitHub API，直接從 raw.githubusercontent.com 讀取 README.md（不計入 60 次限流！）
     async function fetchReadmeRawFallback(folderName) {
       const candidates = ["README.md", "readme.md", "Readme.md"];
-      const prefix = folderName ? folderName.split("/").map(encodeURIComponent).join("/") + "/" : "";
+      const prefix = folderName ? encodeRepoPath(folderName) + "/" : "";
       for (const filename of candidates) {
         try {
           const url = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${prefix}${filename}`;
           const res = await fetch(url);
-          if (res.ok) return { name: filename, text: await res.text() };
+          if (res.ok) return { name: filename, text: await res.text(), folder: folderName };
         } catch (e) {}
       }
       return null;
@@ -1567,7 +1734,7 @@
         }
 
         if (treeResult.status === "fulfilled") {
-          dataMode = treeResult.value.source; // "live" | "cache" | "stale-cache"
+          dataMode = treeResult.value.source;
           const allNodes = treeResult.value.data.tree || [];
 
           const topItems = allNodes.filter(node =>
@@ -1627,10 +1794,14 @@
                 return null;
               }).filter(Boolean);
             } else if (isDir) {
+              const prefixes = [item.path + "/"];
+              if (custom.linkedSubfolder) prefixes.push(custom.linkedSubfolder + "/");
+
               htmlFiles = allHtmlBlobs
-                .filter(b => b.path.startsWith(item.path + "/") && !excludeHtmlIncludes.some(ex => b.path.includes(ex)))
+                .filter(b => prefixes.some(pfx => b.path.startsWith(pfx)) && !excludeHtmlIncludes.some(ex => b.path.includes(ex)))
                 .map(b => {
-                  const subPath = b.path.slice(item.path.length + 1);
+                  const matchedPfx = prefixes.find(pfx => b.path.startsWith(pfx)) || "";
+                  const subPath = b.path.slice(matchedPfx.length);
                   return {
                     path: b.path,
                     label: subPath.toLowerCase() === "index.html" ? "開啟網頁" : subPath,
@@ -1653,26 +1824,7 @@
               }];
             }
 
-            const externalDemos = custom.externalDemos || (custom.externalDemo ? [custom.externalDemo] : []);
-            const isLocalService = Boolean(custom.isLocalService);
-            const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || externalDemos.length > 0);
-
-            return {
-              name: item.path,
-              isDir,
-              title: custom.title || item.path,
-              desc: custom.desc || (isDir
-                ? `點擊下方展開查看「${item.path}」內的程式碼與 README 說明。`
-                : `倉庫根目錄檔案「${item.path}」。`),
-              tags: custom.tags || (isDir ? ["Folder"] : [item.path.split(".").pop().toUpperCase()]),
-              htmlFiles,
-              externalDemos,
-              maxButtons: custom.maxButtons || 4,
-              hasLiveDemo,
-              isLocalService,
-              customBadge: custom.customBadge || "",
-              githubUrl: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/${isDir ? "tree" : "blob"}/${DEFAULT_BRANCH}/${encodeURIComponent(item.path)}`
-            };
+            return buildProjectObject(item.path, isDir, htmlFiles);
           });
 
           projectsData.sort((a, b) => {
@@ -1685,7 +1837,6 @@
             return a.name.localeCompare(b.name, "zh-Hant");
           });
         } else {
-          // 無法連線且無舊快取：切換為內建保底模式！
           dataMode = "fallback";
           projectsData = buildFallbackProjects();
         }
@@ -1737,6 +1888,59 @@
       renderProjects(filtered);
     }
 
+    function buildCardButtonsHtml(proj, idx) {
+      if (proj.htmlFiles.length === 0 && proj.externalDemos.length === 0 && proj.externalLinks.length === 0) {
+        if (proj.featured && !proj.isDir) {
+          return `
+            <div class="demo-links-box">
+              <button class="btn btn-primary btn-sm" data-action="detail" data-idx="${idx}">
+                📖 展開完整課程表格與說明
+              </button>
+            </div>
+          `;
+        }
+        return "";
+      }
+
+      const extDemoBtns = proj.externalDemos.map(ed => `
+        <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
+          ${escapeHTML(ed.label)} ↗
+        </a>
+      `).join("");
+
+      const extLinkBtns = proj.externalLinks.map(el => `
+        <a class="btn btn-ghost btn-sm" href="${escapeHTML(el.url)}" target="_blank" rel="noopener">
+          ${escapeHTML(el.label)} ↗
+        </a>
+      `).join("");
+
+      const visibleFiles = proj.htmlFiles.slice(0, proj.maxButtons);
+      const showInlinePreview = proj.htmlFiles.length === 1;
+
+      const fileBtns = visibleFiles.map((hf, hfIdx) => {
+        const btnClass = proj.isLocalService ? "btn-ghost" : "btn-live";
+        const btnLabel = proj.isLocalService
+          ? "🎨 預覽前端外觀"
+          : (hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.label));
+        const previewLabel = proj.isLocalService ? "看排版" : "站內預覽";
+        const previewBtn = (showInlinePreview && hfIdx === 0)
+          ? `<button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}" title="不用離開首頁直接預覽畫面">👁️ ${previewLabel}</button>`
+          : "";
+        return `
+          <a class="btn ${btnClass} btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
+            ${btnLabel} ↗
+          </a>
+          ${previewBtn}
+        `;
+      }).join("");
+
+      const moreNote = proj.htmlFiles.length > proj.maxButtons
+        ? `<button class="btn btn-ghost btn-sm" data-action="detail" data-idx="${idx}">+${proj.htmlFiles.length - proj.maxButtons} 個網頁…</button>`
+        : "";
+
+      return `<div class="demo-links-box">${extDemoBtns}${fileBtns}${extLinkBtns}${moreNote}</div>`;
+    }
+
     function renderProjects(list) {
       const grid = document.getElementById("project-grid");
       if (list.length === 0) {
@@ -1746,41 +1950,7 @@
 
       grid.innerHTML = list.map(proj => {
         const idx = projectsData.indexOf(proj);
-
-        let demoHtml = "";
-        if (proj.htmlFiles.length > 0 || proj.externalDemos.length > 0) {
-          const extBtns = proj.externalDemos.map(ed => `
-            <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
-              ${escapeHTML(ed.label)} ↗
-            </a>
-          `).join("");
-
-          const visibleFiles = proj.htmlFiles.slice(0, proj.maxButtons);
-          const showInlinePreview = proj.htmlFiles.length === 1;
-
-          const fileBtns = visibleFiles.map((hf, hfIdx) => {
-            const btnClass = proj.isLocalService ? "btn-ghost" : "btn-live";
-            const btnLabel = proj.isLocalService
-              ? "🎨 預覽前端外觀"
-              : (hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.label));
-            const previewLabel = proj.isLocalService ? "看排版" : "站內預覽";
-            const previewBtn = (showInlinePreview && hfIdx === 0)
-              ? `<button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}" title="不用離開首頁直接預覽畫面">👁️ ${previewLabel}</button>`
-              : "";
-            return `
-              <a class="btn ${btnClass} btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
-                ${btnLabel} ↗
-              </a>
-              ${previewBtn}
-            `;
-          }).join("");
-
-          const moreNote = proj.htmlFiles.length > proj.maxButtons
-            ? `<button class="btn btn-ghost btn-sm" data-action="detail" data-idx="${idx}">+${proj.htmlFiles.length - proj.maxButtons} 個網頁…</button>`
-            : "";
-
-          demoHtml = `<div class="demo-links-box">${extBtns}${fileBtns}${moreNote}</div>`;
-        }
+        const demoHtml = buildCardButtonsHtml(proj, idx);
 
         const customBadgeHtml = proj.customBadge
           ? `<span class="card-type-badge" style="background: var(--bg-soft); color: var(--dove-taupe-dark); border: 1px solid var(--border-soft);">${escapeHTML(proj.customBadge)}</span>`
@@ -1789,11 +1959,54 @@
           ? `<span class="card-type-badge live-badge"><span class="live-dot"></span>LIVE DEMO</span>`
           : "";
 
+        const footerText = proj.isDir
+          ? "📖 查看說明與檔案"
+          : (proj.name.toLowerCase().endsWith(".md") ? "📖 展開完整 Markdown 內容" : "📄 查看原始碼");
+
+        if (proj.featured) {
+          const highlightsHtml = proj.featuredHighlights.map(h => `
+            <div class="highlight-row">
+              <div class="highlight-icon">${escapeHTML(h.icon)}</div>
+              <div>
+                <strong>${escapeHTML(h.title)}</strong>
+                <span>${escapeHTML(h.text)}</span>
+              </div>
+            </div>
+          `).join("");
+
+          return `
+            <article class="project-card featured-card ${proj.hasLiveDemo ? "has-demo" : ""}">
+              <div class="featured-layout">
+                <div>
+                  <div class="card-top">
+                    <div class="folder-icon">${escapeHTML(proj.icon)}</div>
+                    <div class="badge-group">
+                      <span class="card-type-badge featured-badge">${escapeHTML(proj.featuredBadge)}</span>
+                      ${liveBadgeHtml}
+                    </div>
+                  </div>
+                  <h3>${escapeHTML(proj.title)}</h3>
+                  <p>${escapeHTML(proj.desc)}</p>
+                  <div class="tag-row">
+                    ${proj.tags.map(t => `<span class="tech-tag">${escapeHTML(t)}</span>`).join("")}
+                  </div>
+                  ${demoHtml}
+                </div>
+                <div class="featured-highlights">${highlightsHtml}</div>
+              </div>
+              <div class="card-footer">
+                <button data-action="detail" data-idx="${idx}">${footerText}</button>
+                <a href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+          `;
+        }
+
         return `
           <article class="project-card ${proj.hasLiveDemo ? "has-demo" : ""}">
             <div>
               <div class="card-top">
-                <div class="folder-icon">${proj.isDir ? "📁" : "📄"}</div>
+                <div class="folder-icon">${escapeHTML(proj.icon)}</div>
                 <div class="badge-group">
                   ${customBadgeHtml}
                   ${liveBadgeHtml}
@@ -1808,9 +2021,7 @@
               ${demoHtml}
             </div>
             <div class="card-footer">
-              <button data-action="detail" data-idx="${idx}">
-                ${proj.isDir ? "📖 查看說明與檔案" : "📄 查看原始碼"}
-              </button>
+              <button data-action="detail" data-idx="${idx}">${footerText}</button>
               <a href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
           </article>
@@ -1887,23 +2098,47 @@
       openRandomDemo();
     }
 
+    function buildChipsForFolder(files, folderName, excludeNames = []) {
+      return files
+        .filter(f => !excludeNames.includes(f.name))
+        .map(f => {
+          if (f.type === "file" && f.name.toLowerCase().endsWith(".md") && f.download_url) {
+            return `
+              <button class="file-chip md-chip" data-action="preview-md" data-url="${escapeHTML(f.download_url)}" data-name="${escapeHTML(f.name)}" data-folder="${escapeHTML(folderName)}" title="點擊在下方直接預覽此 Markdown">
+                📖 ${escapeHTML(f.name)} (預覽)
+              </button>
+            `;
+          }
+          return `
+            <a class="file-chip" href="${escapeHTML(f.html_url)}" target="_blank" rel="noopener">
+              ${f.type === "dir" ? "📁" : "📄"} ${escapeHTML(f.name)}
+            </a>
+          `;
+        }).join("");
+    }
+
     async function openProjectDetail(proj) {
       const modal = document.getElementById("detail-modal");
       const titleEl = document.getElementById("detail-title");
       const bodyEl = document.getElementById("detail-body");
       const idx = projectsData.indexOf(proj);
 
-      titleEl.textContent = `${proj.isDir ? "📁" : "📄"} ${proj.title}`;
+      titleEl.textContent = `${proj.icon} ${proj.title}`;
       bodyEl.innerHTML = `<p style="color: var(--text-muted);">🕊️ 小斑鳩正在讀取 <code>${escapeHTML(proj.name)}</code> 的內容...</p>`;
       modal.classList.add("open");
 
-      const hasAnyDemo = proj.htmlFiles.length > 0 || proj.externalDemos.length > 0;
+      const hasAnyDemo = proj.htmlFiles.length > 0 || proj.externalDemos.length > 0 || proj.externalLinks.length > 0;
       const htmlSection = hasAnyDemo ? `
-        <p style="font-weight:700; margin-bottom:0.55rem;">🌐 可直接開啟的網頁畫面：</p>
+        <p style="font-weight:700; margin-bottom:0.55rem;">🌐 相關網站與預覽連結：</p>
         <div class="demo-links-box" style="margin-bottom:1.1rem;">
           ${proj.externalDemos.map(ed => `
             <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
               ${escapeHTML(ed.label)} ↗
+            </a>
+          `).join("")}
+          ${proj.externalLinks.map(el => `
+            <a class="btn btn-ghost btn-sm" href="${escapeHTML(el.url)}" target="_blank" rel="noopener">
+              ${escapeHTML(el.label)} ↗
             </a>
           `).join("")}
           ${proj.htmlFiles.map((hf, hfIdx) => `
@@ -1917,9 +2152,48 @@
 
       try {
         if (proj.isDir) {
-          const result = await fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
-          const files = result.data;
-          const readmeFile = files.find(f => f.name.toLowerCase() === "readme.md");
+          const requests = [
+            fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeRepoPath(proj.name)}`)
+          ];
+          if (proj.linkedSubfolder) {
+            requests.push(
+              fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeRepoPath(proj.linkedSubfolder)}`)
+            );
+          }
+
+          const results = await Promise.allSettled(requests);
+          const mainOk = results[0].status === "fulfilled";
+          const subOk = proj.linkedSubfolder && results[1]?.status === "fulfilled";
+
+          if (!mainOk && !subOk) {
+            throw new Error("API 無法讀取目錄");
+          }
+
+          const mainFiles = mainOk ? results[0].value.data : [];
+          const subFiles = subOk ? results[1].value.data : [];
+
+          let readmeFolder = proj.name;
+          let readmeFile = null;
+
+          if (proj.preferMainReadme) {
+            if (mainOk) {
+              readmeFile = mainFiles.find(f => f.name.toLowerCase() === "readme.md");
+              readmeFolder = proj.name;
+            }
+            if (!readmeFile && subOk) {
+              readmeFile = subFiles.find(f => f.name.toLowerCase() === "readme.md");
+              if (readmeFile) readmeFolder = proj.linkedSubfolder;
+            }
+          } else {
+            if (proj.linkedSubfolder && subOk) {
+              readmeFile = subFiles.find(f => f.name.toLowerCase() === "readme.md");
+              if (readmeFile) readmeFolder = proj.linkedSubfolder;
+            }
+            if (!readmeFile && mainOk) {
+              readmeFile = mainFiles.find(f => f.name.toLowerCase() === "readme.md");
+              readmeFolder = proj.name;
+            }
+          }
 
           let readmeText = "（這個資料夾內尚未建立 `README.md`，歡迎點擊下方按鈕前往 GitHub 查看程式碼）";
           if (readmeFile && readmeFile.download_url) {
@@ -1927,42 +2201,50 @@
             if (res.ok) readmeText = await res.text();
           }
 
-          const fileChipsHtml = files.map(f => {
-            if (f.type === "file" && f.name.toLowerCase().endsWith(".md") && f.download_url) {
-              return `
-                <button class="file-chip md-chip" data-action="preview-md" data-url="${escapeHTML(f.download_url)}" data-name="${escapeHTML(f.name)}" data-folder="${escapeHTML(proj.name)}" title="點擊在下方直接預覽此 Markdown">
-                  📖 ${escapeHTML(f.name)} (預覽)
-                </button>
-              `;
-            }
-            return `
-              <a class="file-chip" href="${escapeHTML(f.html_url)}" target="_blank" rel="noopener">
-                ${f.type === "dir" ? "📁" : "📄"} ${escapeHTML(f.name)}
-              </a>
-            `;
-          }).join("");
+          const visibleMainFiles = mainFiles.filter(f => !proj.excludeDirEntries.includes(f.name));
+          const mainChips = buildChipsForFolder(visibleMainFiles, proj.name);
+          const subChips = subOk ? buildChipsForFolder(subFiles, proj.linkedSubfolder) : "";
+
+          const filesBlock = `
+            ${mainOk ? `
+              <p style="font-weight:700; margin-bottom:0.55rem;">📂 <code>${escapeHTML(proj.name)}/</code> 目錄檔案（共 ${visibleMainFiles.length} 項，粉色 <code>.md</code> 可直接預覽）：</p>
+              <div class="file-list">${mainChips}</div>
+            ` : ""}
+            ${subOk ? `
+              <p style="font-weight:700; margin-bottom:0.55rem;">${escapeHTML(proj.icon)} <code>${escapeHTML(proj.linkedSubfolder)}/</code> 關聯檔案（共 ${subFiles.length} 項）：</p>
+              <div class="file-list">${subChips}</div>
+            ` : ""}
+          `;
+
+          const linkedGitHubBtn = proj.linkedSubfolder
+            ? `<a class="btn btn-collar btn-sm" href="${escapeHTML(buildGitHubTreeUrl(proj.linkedSubfolder, true))}" target="_blank" rel="noopener">打開 ${escapeHTML(proj.linkedSubfolder)} ↗</a>`
+            : "";
+
+          const previewHeading = readmeFile
+            ? `${readmeFolder}/${readmeFile.name}`
+            : "README";
 
           bodyEl.innerHTML = `
             ${htmlSection}
-            <p style="font-weight:700; margin-bottom:0.55rem;">📂 目錄檔案（共 ${files.length} 項，點擊粉色 <code>.md</code> 標籤可直接預覽）：</p>
-            <div class="file-list">${fileChipsHtml}</div>
-            <p id="md-preview-title" style="font-weight:700; margin-bottom:0.55rem;">📖 ${readmeFile ? escapeHTML(readmeFile.name) : "README"} 預覽：</p>
-            <div id="md-preview-container" class="markdown-body">${renderMarkdown(readmeText, proj.name)}</div>
-            <div style="margin-top: 1.1rem; text-align: right;">
+            ${filesBlock}
+            <p id="md-preview-title" style="font-weight:700; margin-bottom:0.55rem;">📖 ${escapeHTML(previewHeading)} 預覽：</p>
+            <div id="md-preview-container" class="markdown-body">${renderMarkdown(readmeText, readmeFolder)}</div>
+            <div style="margin-top: 1.1rem; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+              ${linkedGitHubBtn}
               <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">在 GitHub 打開 ↗</a>
             </div>
           `;
         } else {
           let preview = "無法預覽此檔案類型，請點擊下方按鈕前往 GitHub 查看。";
           try {
-            const result = await fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeURIComponent(proj.name)}`);
+            const result = await fetchJsonWithFallback(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${encodeRepoPath(proj.name)}`);
             const fileMeta = result.data;
             if (fileMeta?.download_url && fileMeta.size < 120000) {
               const res = await fetch(fileMeta.download_url);
               if (res.ok) preview = await res.text();
             }
           } catch (e) {
-            const rawRes = await fetch(`https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${encodeURIComponent(proj.name)}`);
+            const rawRes = await fetch(`https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${DEFAULT_BRANCH}/${encodeRepoPath(proj.name)}`);
             if (rawRes.ok) preview = await rawRes.text();
           }
           const isMdFile = proj.name.toLowerCase().endsWith(".md");
@@ -1977,17 +2259,35 @@
           `;
         }
       } catch (err) {
-        // API 限流保底：直接走 raw.githubusercontent.com 讀取 README.md，依然完整渲染！
-        const rawReadme = await fetchReadmeRawFallback(proj.name);
+        let rawReadme = null;
+        if (proj.preferMainReadme) {
+          rawReadme = await fetchReadmeRawFallback(proj.name);
+          if (!rawReadme && proj.linkedSubfolder) {
+            rawReadme = await fetchReadmeRawFallback(proj.linkedSubfolder);
+          }
+        } else {
+          if (proj.linkedSubfolder) {
+            rawReadme = await fetchReadmeRawFallback(proj.linkedSubfolder);
+          }
+          if (!rawReadme) {
+            rawReadme = await fetchReadmeRawFallback(proj.name);
+          }
+        }
+
         const readmeHtml = rawReadme
-          ? `<p style="font-weight:700; margin-bottom:0.55rem;">📖 ${escapeHTML(rawReadme.name)} 預覽（已透過保底通道載入）：</p>
-             <div class="markdown-body">${renderMarkdown(rawReadme.text, proj.name)}</div>`
+          ? `<p style="font-weight:700; margin-bottom:0.55rem;">📖 ${escapeHTML(rawReadme.folder ? rawReadme.folder + "/" : "")}${escapeHTML(rawReadme.name)} 預覽（已透過保底通道載入）：</p>
+             <div class="markdown-body">${renderMarkdown(rawReadme.text, rawReadme.folder)}</div>`
           : `<p style="color: var(--text-muted);">目前 GitHub API 請求次數已達上限，請直接點擊下方按鈕前往 GitHub 查看完整目錄與說明。</p>`;
+
+        const linkedGitHubBtn = proj.linkedSubfolder
+          ? `<a class="btn btn-collar btn-sm" href="${escapeHTML(buildGitHubTreeUrl(proj.linkedSubfolder, true))}" target="_blank" rel="noopener">打開 ${escapeHTML(proj.linkedSubfolder)} ↗</a>`
+          : "";
 
         bodyEl.innerHTML = `
           ${htmlSection}
           ${readmeHtml}
-          <div style="margin-top: 1.1rem; text-align: right;">
+          <div style="margin-top: 1.1rem; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+            ${linkedGitHubBtn}
             <a class="btn btn-primary btn-sm" href="${escapeHTML(proj.githubUrl)}" target="_blank" rel="noopener">在 GitHub 打開 ↗</a>
           </div>
         `;
