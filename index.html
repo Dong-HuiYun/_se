@@ -1046,8 +1046,9 @@
       },
       "Week6": {
         title: "Week 6 · Docker 與微服務系統",
-        desc: "使用 Dockerfile 與 docker-compose.yml 建置容器化自動化部署與 Web 展示。",
-        tags: ["Docker", "Microservice", "Linux"]
+        desc: "整合 Nginx、Node.js、Python、Rust、DB 與 RabbitMQ 的多容器架構。⚠️ GitHub Pages 僅能展示前端靜態介面，需於本機執行 docker compose up 才可連線各服務。",
+        tags: ["Docker", "Microservice", "Linux"],
+        hideLiveBadge: true
       },
       "Docker": {
         title: "Docker 容器化練習",
@@ -1353,8 +1354,8 @@
               url: buildPagesUrl(item.path)
             }];
           }
-
-          const hasLiveDemo = htmlFiles.length > 0 || Boolean(custom.externalDemo);
+          
+          const hasLiveDemo = !custom.hideLiveBadge && (htmlFiles.length > 0 || Boolean(custom.externalDemo));
 
           return {
             name: item.path,
