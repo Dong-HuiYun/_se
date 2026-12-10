@@ -898,18 +898,15 @@
 
     // =========================================================
     // 1. 希望忽略、不要在首頁顯示的資料夾或檔案名稱
-    //    （以後想隱藏哪個資料夾，直接把名字加在這裡面即可！）
     // =========================================================
     const IGNORED_NAMES = new Set([
       ".wrangler", ".DS_Store", ".gitignore", ".nojekyll",
       "LICENSE", "wrangler.jsonc", "index.html", "images",
-      "pdf-tool" // 已直接關聯到「習題3」，隱藏避免重複顯示一張卡片
-      // "Docker", // 範例：如果想隱藏 Docker 資料夾，把前面的 // 刪掉即可
+      "pdf-tool" // 已直接關聯到「習題3」，隱藏避免重複顯示
     ]);
 
     // =========================================================
-    // 2. 自訂專案排序順序（越上面的排越前面；沒列到的會自動排在最後）
-    //    想調整誰先誰後，只要上下移動這幾行的位置就好！
+    // 2. 自訂專案排序順序（由上往下排；沒列到的會自動排在最後）
     // =========================================================
     const PROJECT_ORDER = [
       "kinmen-birds",
@@ -929,13 +926,20 @@
     ];
 
     // =========================================================
-    // 3. 各專案詳細介紹與特殊設定（如關聯 demoPath、本機 Docker 標記）
+    // 3. 各專案詳細介紹與客製化按鈕設定
     // =========================================================
     const CUSTOM_PROJECTS = {
       "kinmen-birds": {
         title: "金門鳥類主題專案 · Kinmen Birds",
-        desc: "探索金門在地鳥類生態的專題實作（也是珠頸斑鳩配色的靈感來源！🕊️）。",
-        tags: ["Kinmen", "Web", "Project"]
+        desc: "探索金門在地鳥類生態的專題網站，提供一般使用者瀏覽與管理者後台功能（也是珠頸斑鳩配色的靈感來源！🕊️）。",
+        tags: ["Kinmen", "Cloudflare Pages", "Web App"],
+        externalDemos: [
+          { label: "🐦 一般使用者網站", url: "https://kinmen-birds.pages.dev/" },
+          { label: "🛠️ 管理者後台", url: "https://kinmen-birds.pages.dev/#admin" }
+        ]
+        // 註：未來你在 kinmen-birds 資料夾新增介紹用法的 .html 後，程式會自動偵測並顯示第三個按鈕！
+        // 如果資料夾裡本來就有給 Cloudflare 用的 index.html 不想被掃描出來，可以取消下面這行的註解：
+        // excludeHtmlIncludes: ["kinmen-birds/index.html"]
       },
       "talk-to-db": {
         title: "自然語言資料庫問答 · Talk to DB",
@@ -973,8 +977,30 @@
       },
       "Week7": {
         title: "Week 7 · 網站三大測試實戰",
-        desc: "針對校務系統與臺北旅館預訂網頁進行單元測試、系統測試與 Playwright E2E 測試。",
-        tags: ["Playwright", "Testing", "E2E"]
+        desc: "針對臺北旅遊旅館網頁與校務系統進行單元測試、系統測試與 Playwright E2E 測試，含完整互動測試報告。",
+        tags: ["Playwright", "Testing", "E2E"],
+        maxButtons: 6,
+        // 只顯示你指定的 4 個網頁：臺北旅遊網頁、校務系統、與兩份 Playwright 測試報告
+        curatedHtmls: [
+          {
+            label: "🏨 臺北旅遊網頁",
+            matchPrefix: "Week7/taipei-hotel/",
+            excludeIncludes: ["playwright-report/", "test-results/", "trace/"]
+          },
+          {
+            label: "🏫 校務系統網頁",
+            matchPrefix: "Week7/校務系統/",
+            excludeIncludes: ["playwright-report/", "test-results/", "trace/"]
+          },
+          {
+            label: "📊 臺北旅遊測試報告",
+            exactPath: "Week7/taipei-hotel/playwright-report/index.html"
+          },
+          {
+            label: "📊 校務系統測試報告",
+            exactPath: "Week7/校務系統/playwright-report/index.html"
+          }
+        ]
       },
       "Week8": {
         title: "Week 8 · 商業數據問答代理",
@@ -985,7 +1011,9 @@
         title: "Week 9 · Cloudflare Workers 架站",
         desc: "將網站應用部署至 Cloudflare Workers 與自訂網域的實戰練習。",
         tags: ["Cloudflare", "Workers"],
-        externalDemo: { label: "☁️ 開啟 Cloudflare 網站", url: "https://se.donghuiyun446.workers.dev/" }
+        externalDemos: [
+          { label: "☁️ 開啟 Cloudflare 網站", url: "https://se.donghuiyun446.workers.dev/" }
+        ]
       },
       "Week10": { title: "Week 10 · 課程實作", desc: "第十週現代軟體工程專案實作。", tags: ["Week 10"] },
       "Week12": { title: "Week 12 · 課程實作", desc: "第十二週現代軟體工程專案實作。", tags: ["Week 12"] },
@@ -1192,7 +1220,7 @@
     }
 
     async function fetchWithCache(url) {
-      const cacheKey = "gh_v4_" + url;
+      const cacheKey = "gh_v5_" + url;
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
@@ -1231,19 +1259,50 @@
         projectsData = topItems.map(item => {
           const isDir = item.type === "tree";
           const custom = CUSTOM_PROJECTS[item.path] || {};
+          const excludeHtmlIncludes = custom.excludeHtmlIncludes || [];
 
           let htmlFiles = [];
           if (custom.demoPath) {
-            // 如果有指定外部資料夾的成品網頁（例如 習題3 -> pdf-tool/index.html）
             htmlFiles = [{
               path: custom.demoPath,
               label: custom.demoLabel || "開啟網頁",
               hasCustomLabel: Boolean(custom.demoLabel),
               url: buildPagesUrl(custom.demoPath)
             }];
+          } else if (custom.curatedHtmls) {
+            htmlFiles = custom.curatedHtmls.map(rule => {
+              if (rule.exactPath) {
+                return {
+                  path: rule.exactPath,
+                  label: rule.label,
+                  hasCustomLabel: true,
+                  url: buildPagesUrl(rule.exactPath)
+                };
+              }
+              if (rule.matchPrefix) {
+                const excludes = rule.excludeIncludes || [];
+                const candidates = allHtmlBlobs
+                  .filter(b => b.path.startsWith(rule.matchPrefix) && !excludes.some(ex => b.path.includes(ex)))
+                  .sort((a, b) => {
+                    const aIsIdx = a.path.toLowerCase().endsWith("/index.html");
+                    const bIsIdx = b.path.toLowerCase().endsWith("/index.html");
+                    if (aIsIdx !== bIsIdx) return aIsIdx ? -1 : 1;
+                    return a.path.split("/").length - b.path.split("/").length;
+                  });
+                if (candidates.length > 0) {
+                  return {
+                    path: candidates[0].path,
+                    label: rule.label,
+                    hasCustomLabel: true,
+                    url: buildPagesUrl(candidates[0].path)
+                  };
+                }
+              }
+              return null;
+            }).filter(Boolean);
           } else if (isDir) {
             htmlFiles = allHtmlBlobs
-              .filter(b => b.path.startsWith(item.path + "/"))
+              .filter(b => b.path.startsWith(item.path + "/") && !excludeHtmlIncludes.some(ex => b.path.includes(ex)))
               .map(b => {
                 const subPath = b.path.slice(item.path.length + 1);
                 return {
@@ -1268,8 +1327,9 @@
             }];
           }
 
+          const externalDemos = custom.externalDemos || (custom.externalDemo ? [custom.externalDemo] : []);
           const isLocalService = Boolean(custom.isLocalService);
-          const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || Boolean(custom.externalDemo));
+          const hasLiveDemo = !isLocalService && (htmlFiles.length > 0 || externalDemos.length > 0);
 
           return {
             name: item.path,
@@ -1280,7 +1340,8 @@
               : `倉庫根目錄檔案「${item.path}」。`),
             tags: custom.tags || (isDir ? ["Folder"] : [item.path.split(".").pop().toUpperCase()]),
             htmlFiles,
-            externalDemo: custom.externalDemo || null,
+            externalDemos,
+            maxButtons: custom.maxButtons || 4,
             hasLiveDemo,
             isLocalService,
             customBadge: custom.customBadge || "",
@@ -1288,7 +1349,6 @@
           };
         });
 
-        // 依照 PROJECT_ORDER 陣列嚴格排序；沒列在裡面的新資料夾排在後面
         projectsData.sort((a, b) => {
           const idxA = PROJECT_ORDER.indexOf(a.name);
           const idxB = PROJECT_ORDER.indexOf(b.name);
@@ -1344,14 +1404,23 @@
         const idx = projectsData.indexOf(proj);
 
         let demoHtml = "";
-        if (proj.htmlFiles.length > 0 || proj.externalDemo) {
-          const fileBtns = proj.htmlFiles.slice(0, 3).map((hf, hfIdx) => {
+        if (proj.htmlFiles.length > 0 || proj.externalDemos.length > 0) {
+          const extBtns = proj.externalDemos.map(ed => `
+            <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
+              ${escapeHTML(ed.label)} ↗
+            </a>
+          `).join("");
+
+          const visibleFiles = proj.htmlFiles.slice(0, proj.maxButtons);
+          const showInlinePreview = proj.htmlFiles.length === 1;
+
+          const fileBtns = visibleFiles.map((hf, hfIdx) => {
             const btnClass = proj.isLocalService ? "btn-ghost" : "btn-live";
             const btnLabel = proj.isLocalService
               ? "🎨 預覽前端外觀"
               : (hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.label));
             const previewLabel = proj.isLocalService ? "看排版" : "站內預覽";
-            const previewBtn = hfIdx === 0
+            const previewBtn = (showInlinePreview && hfIdx === 0)
               ? `<button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}" title="不用離開首頁直接預覽畫面">👁️ ${previewLabel}</button>`
               : "";
             return `
@@ -1362,15 +1431,11 @@
             `;
           }).join("");
 
-          const moreNote = proj.htmlFiles.length > 3
-            ? `<button class="btn btn-ghost btn-sm" data-action="detail" data-idx="${idx}">+${proj.htmlFiles.length - 3} 個網頁…</button>`
+          const moreNote = proj.htmlFiles.length > proj.maxButtons
+            ? `<button class="btn btn-ghost btn-sm" data-action="detail" data-idx="${idx}">+${proj.htmlFiles.length - proj.maxButtons} 個網頁…</button>`
             : "";
 
-          const extBtn = proj.externalDemo
-            ? `<a class="btn btn-live btn-sm" href="${escapeHTML(proj.externalDemo.url)}" target="_blank" rel="noopener">${escapeHTML(proj.externalDemo.label)} ↗</a>`
-            : "";
-
-          demoHtml = `<div class="demo-links-box">${fileBtns}${moreNote}${extBtn}</div>`;
+          demoHtml = `<div class="demo-links-box">${extBtns}${fileBtns}${moreNote}</div>`;
         }
 
         const customBadgeHtml = proj.customBadge
@@ -1409,7 +1474,7 @@
       }).join("");
     }
 
-    document.getElementById("project-grid").addEventListener("click", (e) => {
+    function handlePreviewOrDetailClick(e) {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
       const idx = Number(btn.dataset.idx);
@@ -1418,11 +1483,17 @@
 
       if (btn.dataset.action === "preview") {
         const hf = proj.htmlFiles[Number(btn.dataset.hf) || 0];
-        if (hf) openLivePreview(proj.title, hf.url);
+        if (hf) {
+          closeModal("detail-modal");
+          openLivePreview(proj.title, hf.url);
+        }
       } else if (btn.dataset.action === "detail") {
         openProjectDetail(proj);
       }
-    });
+    }
+
+    document.getElementById("project-grid").addEventListener("click", handlePreviewOrDetailClick);
+    document.getElementById("detail-body").addEventListener("click", handlePreviewOrDetailClick);
 
     function openLivePreview(title, url) {
       document.getElementById("preview-title").textContent = `🌐 站內預覽 · ${title}`;
@@ -1452,6 +1523,7 @@
       const modal = document.getElementById("detail-modal");
       const titleEl = document.getElementById("detail-title");
       const bodyEl = document.getElementById("detail-body");
+      const idx = projectsData.indexOf(proj);
 
       titleEl.textContent = `${proj.isDir ? "📁" : "📄"} ${proj.title}`;
       bodyEl.innerHTML = `<p style="color: var(--text-muted);">🕊️ 小斑鳩正在讀取 <code>${escapeHTML(proj.name)}</code> 的內容...</p>`;
@@ -1468,13 +1540,20 @@
             if (res.ok) readmeText = await res.text();
           }
 
-          const htmlSection = proj.htmlFiles.length > 0 ? `
+          const hasAnyDemo = proj.htmlFiles.length > 0 || proj.externalDemos.length > 0;
+          const htmlSection = hasAnyDemo ? `
             <p style="font-weight:700; margin-bottom:0.55rem;">🌐 可直接開啟的網頁畫面：</p>
             <div class="demo-links-box" style="margin-bottom:1.1rem;">
-              ${proj.htmlFiles.map(hf => `
-                <a class="btn btn-live btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
-                  🌐 ${escapeHTML(hf.path.replace(proj.name + "/", ""))} ↗
+              ${proj.externalDemos.map(ed => `
+                <a class="btn btn-live btn-sm" href="${escapeHTML(ed.url)}" target="_blank" rel="noopener">
+                  ${escapeHTML(ed.label)} ↗
                 </a>
+              `).join("")}
+              ${proj.htmlFiles.map((hf, hfIdx) => `
+                <a class="btn btn-live btn-sm" href="${escapeHTML(hf.url)}" target="_blank" rel="noopener">
+                  ${hf.hasCustomLabel ? escapeHTML(hf.label) : "🌐 " + escapeHTML(hf.path.replace(proj.name + "/", ""))} ↗
+                </a>
+                <button class="btn btn-ghost btn-sm" data-action="preview" data-idx="${idx}" data-hf="${hfIdx}">👁️ 預覽</button>
               `).join("")}
             </div>
           ` : "";
